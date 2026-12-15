@@ -6,8 +6,24 @@ Fase 1 entrega: integração com o SDK, painel de formatação, motor de renderi
 tooltips, seleção (cross-filter), menu de contexto e diagnóstico opcional.
 Gráfico incluído: barras verticais (valida toda a cadeia).
 
-## Requisitos
-Node.js 18+ (LTS) e npm.
+## Gerar o visual sem instalar Node.js no computador
+
+O GitHub Actions instala o Node.js no runner e gera o pacote `.pbiviz`
+automaticamente. Para usá-lo:
+
+1. Envie estes arquivos para um repositório GitHub e confirme que Actions está habilitado.
+2. Na aba **Actions**, abra **Build Power BI visual** e execute **Run workflow**
+   (ou aguarde a execução após um push para `main`/`master`).
+3. Abra a execução concluída e baixe o artefato **omnivisual-pbiviz**.
+4. Extraia o `.pbiviz` e importe-o no Power BI Desktop: **Visualizações → ⋯ →
+   Importar um visual de um arquivo**.
+
+O workflow também executa os testes antes de empacotar. O GitHub compila o visual;
+para visualizar relatórios, ainda é necessário usar o Power BI Desktop ou o Power BI Service.
+
+## Desenvolvimento local (opcional)
+
+Node.js 18+ (LTS) e npm são necessários somente para executar o projeto localmente.
 
 ## Instalação e build
 ```

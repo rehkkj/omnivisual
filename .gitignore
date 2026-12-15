@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.tmp/
+.PowerBI-visuals/
+npm-debug.log*

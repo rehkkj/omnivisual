@@ -1,0 +1,81 @@
+{
+  "dataRoles": [
+    {
+      "name": "category",
+      "displayName": "Categoria",
+      "kind": "Grouping"
+    },
+    {
+      "name": "measure",
+      "displayName": "Valor",
+      "kind": "Measure"
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "categorical": {
+        "categories": {
+          "select": [
+            {
+              "for": {
+                "in": "category"
+              }
+            }
+          ],
+          "dataReductionAlgorithm": {
+            "window": {
+              "count": 30000
+            }
+          }
+        },
+        "values": {
+          "select": [
+            {
+              "bind": {
+                "to": "measure"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "objects": {
+    "general": {
+      "displayName": "Geral",
+      "properties": {
+        "debug": {
+          "displayName": "Modo debug",
+          "type": {
+            "bool": true
+          }
+        }
+      }
+    },
+    "barStyle": {
+      "displayName": "Barras",
+      "properties": {
+        "fill": {
+          "displayName": "Cor",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tooltips": {
+    "supportedTypes": {
+      "default": true
+    },
+    "roles": [
+      "category",
+      "measure"
+    ]
+  },
+  "privileges": []
+}

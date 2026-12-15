@@ -1,0 +1,22 @@
+{
+  "name": "omnivisual-bi-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Power BI custom visual focused on rendering performance.",
+  "scripts": {
+    "start": "pbiviz start",
+    "package": "pbiviz package",
+    "test": "vitest run",
+    "bench": "vitest bench bench/reduce.bench.ts"
+  },
+  "dependencies": {
+    "powerbi-visuals-api": "5.11.0",
+    "powerbi-visuals-utils-formattingmodel": "6.0.4",
+    "powerbi-visuals-utils-formattingutils": "6.0.4"
+  },
+  "devDependencies": {
+    "powerbi-visuals-tools": "5.6.0",
+    "typescript": "5.4.5",
+    "vitest": "1.6.1"
+  }
+}

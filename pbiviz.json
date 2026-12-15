@@ -1,0 +1,24 @@
+{
+  "visual": {
+    "name": "omnivisualBIStudio",
+    "displayName": "OmniVisual BI Studio",
+    "guid": "OmniVisualBIStudio0a9f3c7d",
+    "visualClassName": "Visual",
+    "version": "0.1.0.0",
+    "description": "Visual do Power BI com renderização Canvas 2D focada em desempenho.",
+    "supportUrl": "https://github.com/rehkkj/omnivisual/issues",
+    "gitHubUrl": "https://github.com/rehkkj/omnivisual"
+  },
+  "apiVersion": "5.11.0",
+  "author": {
+    "name": "OmniVisual BI Studio"
+  },
+  "assets": {
+    "icon": "assets/icon.png"
+  },
+  "externalJS": [],
+  "style": "style/visual.less",
+  "capabilities": "capabilities.json",
+  "dependencies": null,
+  "stringResources": []
+}
