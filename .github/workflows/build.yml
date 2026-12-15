@@ -3,9 +3,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-defaults:
-  run:
-    working-directory: omnivisual
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,4 +17,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: omnivisual-pbiviz
-          path: omnivisual/dist/*.pbiviz
+          path: dist/*.pbiviz
