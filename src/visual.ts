@@ -23,6 +23,8 @@ export class Visual implements IVisual {
   private root: HTMLElement;
   private toolbar: HTMLDivElement;
   private visualSelect: HTMLSelectElement;
+  private galleryButton: HTMLButtonElement;
+  private galleryPanel: HTMLDivElement;
   private visualHelp: HTMLSpanElement;
   private canvas: HTMLCanvasElement;
   private renderer: CanvasVisualRenderer;
@@ -54,9 +56,9 @@ export class Visual implements IVisual {
     this.root.className = "omnivisual";
     this.toolbar = document.createElement("div");
     this.toolbar.className = "omnivisual__toolbar";
-    const typeLabel = document.createElement("label");
+    const typeLabel = document.createElement("div");
     typeLabel.className = "omnivisual__label";
-    typeLabel.textContent = "Visual";
+    typeLabel.textContent = "OMNI STUDIO";
     this.visualSelect = document.createElement("select");
     this.visualSelect.className = "omnivisual__select";
     this.visualSelect.setAttribute("aria-label", "Selecionar tipo de visual");
@@ -66,17 +68,82 @@ export class Visual implements IVisual {
       item.textContent = option.label;
       this.visualSelect.appendChild(item);
     }
-    typeLabel.appendChild(this.visualSelect);
+    this.galleryButton = document.createElement("button");
+    this.galleryButton.className = "omnivisual__gallery-trigger";
+    this.galleryButton.type = "button";
+    this.galleryButton.textContent = "▦  Explorar visuais";
+    this.galleryButton.setAttribute("aria-expanded", "false");
+    this.galleryPanel = document.createElement("div");
+    this.galleryPanel.className = "omnivisual__gallery";
+    this.galleryPanel.hidden = true;
+    const galleryHeading = document.createElement("div");
+    galleryHeading.className = "omnivisual__gallery-heading";
+    galleryHeading.textContent = "Biblioteca de visuais executivos";
+    const galleryHint = document.createElement("div");
+    galleryHint.className = "omnivisual__gallery-hint";
+    galleryHint.textContent = "Selecione um visual. Os campos necessários aparecem na dica abaixo.";
+    const galleryGrid = document.createElement("div");
+    galleryGrid.className = "omnivisual__gallery-grid";
+    for (const option of VISUAL_OPTIONS) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "omnivisual__visual-card";
+      item.dataset.visual = option.key;
+      const title = document.createElement("strong");
+      title.textContent = option.label;
+      const fields = document.createElement("span");
+      fields.textContent = option.fields;
+      item.append(title, fields);
+      item.addEventListener("click", () => {
+        this.visualSelect.value = option.key;
+        this.onVisualTypeChange();
+        this.galleryPanel.hidden = true;
+        this.galleryButton.setAttribute("aria-expanded", "false");
+      });
+      galleryGrid.appendChild(item);
+    }
+    const templateHeading = document.createElement("div");
+    templateHeading.className = "omnivisual__gallery-heading omnivisual__template-heading";
+    templateHeading.textContent = "Temas prontos";
+    const templateRow = document.createElement("div");
+    templateRow.className = "omnivisual__templates";
+    for (const preset of [
+      { id: "executive", name: "Executive", fill: "#17365D", accent: "#2F75B5", bg: "#FFFFFF", fg: "#263445" },
+      { id: "cassi", name: "Institucional", fill: "#075A8F", accent: "#F2C230", bg: "#FFFFFF", fg: "#183247" },
+      { id: "dark", name: "Dark premium", fill: "#58A6FF", accent: "#7EE0D3", bg: "#101B2A", fg: "#E7EEF7" },
+    ]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "omnivisual__template";
+      button.textContent = preset.name;
+      button.addEventListener("click", () => {
+        this.host.persistProperties({ merge: [{ objectName: "visualStyle", selector: null, properties: {
+          useThemeColors: false, fill: { solid: { color: preset.fill } }, gradientEnd: { solid: { color: preset.accent } },
+          background: { solid: { color: preset.bg } }, textColor: { solid: { color: preset.fg } }, gradient: false,
+        }}] });
+        this.galleryPanel.hidden = true;
+        this.galleryButton.setAttribute("aria-expanded", "false");
+      });
+      templateRow.appendChild(button);
+    }
+    this.galleryPanel.append(galleryHeading, galleryHint, galleryGrid, templateHeading, templateRow);
     this.visualHelp = document.createElement("span");
     this.visualHelp.className = "omnivisual__help";
-    this.toolbar.append(typeLabel, this.visualHelp);
+    this.toolbar.append(typeLabel, this.galleryButton, this.visualHelp);
     this.canvas = document.createElement("canvas");
-    this.root.append(this.toolbar, this.canvas);
+    this.root.append(this.toolbar, this.galleryPanel, this.canvas);
+    this.galleryButton.addEventListener("click", () => {
+      this.galleryPanel.hidden = !this.galleryPanel.hidden;
+      this.galleryButton.setAttribute("aria-expanded", String(!this.galleryPanel.hidden));
+    });
     options.element.appendChild(this.root);
     this.renderer = new CanvasVisualRenderer(this.canvas);
     this.visualSelect.addEventListener("change", this.onVisualTypeChange);
     this.root.addEventListener("mouseleave", this.onRootLeave);
     this.updateVisualHelp();
+    this.galleryPanel.querySelectorAll<HTMLButtonElement>("[data-visual]").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.visual === this.selectedType);
+    });
 
     this.canvas.addEventListener("mousemove", this.onMove);
     this.canvas.addEventListener("mouseleave", this.onLeave);
@@ -113,6 +180,9 @@ export class Visual implements IVisual {
     if (previousVisualType !== this.settings.general.chartType.value.value) {
       this.selectedType = getVisualOption(String(this.settings.general.chartType.value.value)).key;
       this.visualSelect.value = this.selectedType;
+      this.galleryPanel.querySelectorAll<HTMLButtonElement>("[data-visual]").forEach((button) => {
+        button.classList.toggle("is-active", button.dataset.visual === this.selectedType);
+      });
       this.updateVisualHelp();
       this.animationStart = performance.now();
       this.renderer.invalidate();
@@ -271,6 +341,9 @@ export class Visual implements IVisual {
     const option = getVisualOption(this.visualSelect.value);
     if (this.animationEnabled()) this.renderer.startTransition();
     this.selectedType = option.key;
+    this.galleryPanel.querySelectorAll<HTMLButtonElement>("[data-visual]").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.visual === this.selectedType);
+    });
     this.updateVisualHelp();
     this.animationStart = performance.now();
     this.renderer.invalidate();

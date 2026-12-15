@@ -1,13 +1,14 @@
 {
   "name": "omnivisual-bi-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Power BI custom visual focused on rendering performance.",
+  "description": "OmniVisual BI Studio — biblioteca executiva de visuais para Power BI",
   "scripts": {
     "start": "pbiviz start",
     "package": "pbiviz package",
     "test": "vitest run",
-    "bench": "vitest bench bench/reduce.bench.ts"
+    "bench": "vitest bench bench/reduce.bench.ts",
+    "build": "pbiviz package"
   },
   "dependencies": {
     "powerbi-visuals-api": "5.11.0",

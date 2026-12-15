@@ -1,4 +1,4 @@
-name: Build Power BI visual
+name: Build OmniVisual BI Studio
 
 on:
   push:
@@ -14,27 +14,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
       - name: Install dependencies
         run: npm install
-
       - name: Run tests
         run: npm test
-
       - name: Package Power BI visual
         run: npm run package
-
-      - name: Upload .pbiviz artifact
+      - name: Upload installable visual
         uses: actions/upload-artifact@v4
         with:
-          name: omnivisual-pbiviz
+          name: OmniVisualBIStudio-pbiviz
           path: dist/*.pbiviz
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

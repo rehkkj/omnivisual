@@ -1,94 +1,100 @@
-# OmniVisual BI Studio
+# OmniVisual BI Studio — versão 0.2.0
 
-Visual personalizado do Power BI com seletor dentro do próprio visual e renderização
-em Canvas 2D. O seletor aparece ao passar o mouse ou focar o visual; depois da
-escolha ele se recolhe e deixa a área do gráfico livre.
+Visual personalizado para Power BI com foco em relatórios corporativos e executivos.
 
-## Visuais disponíveis
+## O que mudou nesta reconstrução da experiência
 
-Colunas, barras horizontais, linhas, áreas, mapa de calor, dispersão, mapa de
-pontos, KPI, tabela, matriz, funil, cascata (waterfall), Pareto, pizza, rosca,
-histograma, treemap, medidor (gauge), bullet com meta, radar e ranking.
+- Galeria visual de tipos de gráfico, com nome, finalidade e campos necessários.
+- Seleção de visual em poucos cliques, sem depender de uma lista suspensa escondida.
+- Três temas de aparência prontos: Executive, Institucional e Dark premium.
+- Painel de formatação contextual: as opções exibidas variam conforme o tipo de visual.
+- Interface redesenhada com hierarquia, espaçamento, estados de seleção e adaptação a espaços estreitos.
+- Mantém o GUID do visual para permitir atualização da mesma identidade no Power BI.
+- Mantém a arquitetura de renderização Canvas, seleção de dados, tooltips, paginação e testes que já existiam no projeto.
 
-Campos: categoria e valor na maioria dos visuais; dispersão usa medidas nos eixos
-X e Y; mapa usa latitude/longitude numéricas (defina **Não resumir**) e valor;
-bullet usa valor e meta; gauge usa valor e escala configurável.
+## Biblioteca incluída
 
-O mapa desenha pontos por latitude/longitude sobre contornos simplificados; não
-usa ruas, tiles externos ou geocodificação. A matriz atual mostra linhas
-hierárquicas simples, sem subtotais ou pivôs de várias medidas.
+A galeria contém tipos de visual conhecidos em BI:
 
-## Personalização
+- Colunas e barras horizontais
+- Linhas e áreas
+- Dispersão
+- Indicador KPI
+- Tabela e matriz
+- Funil
+- Cascata (Waterfall)
+- Pareto
+- Pizza e rosca
+- Histograma
+- Treemap
+- Medidor (Gauge)
+- Bullet com meta
+- Mapa de pontos
+- Mapa de calor
+- Ranking
+- Radar
 
-O painel de formatação mostra opções relevantes ao tipo selecionado: títulos e
-texto, rótulos/eixos para gráficos, legenda para pizza e rosca, linhas para tabelas
-e escala para o medidor. O tamanho de texto aceita valor numérico exato em pixels;
-a fonte aceita o nome instalado no computador. Cores do tema do relatório são
-associadas aos nomes reais de categorias e medidas. Também é possível usar cores
-personalizadas, fundo transparente, degradê, cantos arredondados e espessura de
-linha. A animação suave vem ativada por padrão, respeita
-`prefers-reduced-motion` e pode ser desligada. Também é possível ocultar o seletor,
-as dicas de campos, as dicas de ferramenta e informações auxiliares para deixar o visual mais limpo.
-Sem dados, cada tipo mostra uma prévia ilustrativa sem valores. Tabela, matriz,
-ranking e bullet adaptam altura das linhas e permitem rolagem; gráficos densos
-reduzem rótulos e pontos conforme o espaço disponível. Cliques em categorias suportadas fazem seleção para
-cross-filter do Power BI; colunas e linhas também exibem valores destacados
-quando outro visual faz cross-highlight.
+A lista foi mantida baseada em famílias de visualização reconhecidas; não foram adicionados gráficos fictícios. O visual combinado (colunas + linha) não foi anunciado como disponível porque a implementação atual ainda não oferece séries independentes suficientes para fazê-lo corretamente.
 
-Os visuais compartilham Canvas 2D, agendamento por frame e redução de pontos para
-gráficos densos. Não executamos Python ou scripts arbitrários inseridos em
-relatórios; isso não é suportado com segurança pelo sandbox de um visual do Power BI.
+## Campos do Power BI
 
-## Gerar o visual sem instalar Node.js no computador
+| Campo do visual | Uso |
+|---|---|
+| Categoria | Rótulos/categorias |
+| Subcategoria | Segundo nível para matriz |
+| Valor | Medida principal |
+| Eixo X | Medida X, especialmente dispersão |
+| Eixo Y | Medida Y, especialmente dispersão |
+| Latitude | Coordenada geográfica |
+| Longitude | Coordenada geográfica |
+| Meta | Meta para bullet/indicadores |
 
-O GitHub Actions instala o Node.js no runner e gera o pacote `.pbiviz`
-automaticamente. Para usá-lo:
+Arraste os campos para os respectivos buckets do visual no painel de dados do Power BI. A dica da galeria informa os campos essenciais para cada tipo.
 
-1. Envie estes arquivos para um repositório GitHub e confirme que Actions está habilitado.
-2. Na aba **Actions**, abra **Build Power BI visual** e execute **Run workflow**
-   (ou aguarde a execução após um push para `main`/`master`).
-3. Abra a execução concluída e baixe o artefato **omnivisual-pbiviz**.
-4. Extraia o `.pbiviz` e importe-o no Power BI Desktop: **Visualizações → ⋯ →
-   Importar um visual de um arquivo**.
+## Formatação
 
-O workflow também executa os testes antes de empacotar. O GitHub compila o visual;
-para visualizar relatórios, ainda é necessário usar o Power BI Desktop ou o Power BI Service.
+O painel nativo de formatação do Power BI apresenta opções contextuais, incluindo título/subtítulo, rótulos, legenda, grade, cores, bordas, tipografia, espessura de linhas, marcadores e limites do medidor, conforme aplicável ao visual selecionado.
+
+Os temas prontos alteram a paleta do visual por meio das propriedades persistidas do Power BI. Para personalização detalhada, use **Formatar visual**.
+
+## Gerar o `.pbiviz` sem instalar ferramentas no computador
+
+O repositório já inclui GitHub Actions:
+
+1. Envie o conteúdo desta pasta para a raiz do repositório GitHub.
+2. Faça `push` para `main` ou `master` (ou execute a ação manualmente em **Actions**).
+3. Abra a execução **Build OmniVisual BI Studio**.
+4. Ao final, baixe o artefato `OmniVisualBIStudio-pbiviz`.
+5. Extraia o artefato e importe o `.pbiviz` no Power BI Desktop em **Inserir > Mais visuais > Importar um visual de um arquivo**.
+
+O workflow instala as dependências, executa os testes e empacota o visual com `pbiviz package`.
 
 ## Desenvolvimento local (opcional)
 
-Node.js 18+ (LTS) e npm são necessários somente para executar o projeto localmente.
+Requer Node.js 20+.
 
-## Instalação e build
-```
+```bash
 npm install
-npm test            # testes da lógica de redução
-npm run bench       # benchmarks reproduzíveis (1k, 10k, 50k, 100k registros)
-npm run start       # servidor de desenvolvimento (ative "Visual de desenvolvedor" no Power BI Service)
-npm run package     # gera dist/omnivisualBIStudio.pbiviz
+npm test
+npm run package
 ```
-Se o `pbiviz package` reclamar da versão da API, ajuste `apiVersion` em `pbiviz.json`
-para a mesma versão de `powerbi-visuals-api` instalada.
 
-## Importar no Power BI Desktop
-Visualizações → ⋯ → Obter mais visuais → Importar de um arquivo → escolha o `.pbiviz`.
-Arraste um campo para **Categoria** e uma medida para **Valor**.
+O pacote será gerado em `dist/`.
+
+## Compatibilidade e observações
+
+- O projeto usa Power BI Visuals API 5.11.0.
+- O visual preserva seleção e realce cruzado quando há categoria associada.
+- Tooltips usam os dados e identidades fornecidos pelo Power BI.
+- Os temas são configurações de aparência, não modelos de relatório completos.
+- A galeria não substitui os buckets de dados do Power BI: o usuário ainda precisa associar as colunas/medidas corretas.
+- O `.pbiviz` original enviado continha apenas o manifesto e não incluía o bundle JavaScript/CSS compilado. Por isso, ele não era uma base instalável completa; a fonte do ZIP foi usada como projeto de reconstrução.
 
 ## Estrutura
-- `capabilities.json` — papéis de dados, janela de 30.000 linhas, tooltips e objetos de formatação
-- `src/visual.ts` — ciclo de vida (update/destroy), interação, orquestração
-- `src/settings.ts` — seletor de visual e Formatting Model API
-- `src/render/VisualCatalog.ts` — lista de visuais e campos exigidos
-- `src/render/CanvasVisualRenderer.ts` — desenho em Canvas 2D e tabela/matriz visível
-- `src/data/DataModel.ts` — DataView → Float64Array (sem copiar categorias)
-- `src/data/histogram.ts` — cálculo de classes para o histograma
-- `src/data/reduce.ts` — redução O(n) que mantém o maior valor absoluto de cada grupo
-- `src/core/Scheduler.ts` — um render por frame, o último pedido vence, cancelável
-- `src/core/Diagnostics.ts` — métricas, zero overhead quando desligado
 
-## Limitações atuais
-- Matriz, mapas, filtros avançados, drill-down e zoom/pan ainda não têm todos os recursos de um produto final.
-- O mapa de pontos precisa de latitude e longitude numéricas; não pesquisa locais por nome.
-- As fontes dependem das fontes instaladas no computador; quando uma não estiver
-  disponível, o sistema usa a fonte genérica de fallback. Os benchmarks medem a
-  redução de dados, não a renderização completa. Para medir
-  renderização/memória reais, ative **Modo debug** no painel e teste no Power BI.
+- `src/visual.ts`: ciclo de vida, galeria, interação e integração com o host Power BI.
+- `src/render/`: catálogo e renderizadores.
+- `src/data/`: transformação e redução de dados.
+- `src/settings.ts`: propriedades de formatação.
+- `capabilities.json`: papéis e mapeamento dos campos.
+- `.github/workflows/build.yml`: empacotamento automatizado.

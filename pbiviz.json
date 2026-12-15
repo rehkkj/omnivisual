@@ -4,8 +4,8 @@
     "displayName": "OmniVisual BI Studio",
     "guid": "OmniVisualBIStudio0a9f3c7d",
     "visualClassName": "Visual",
-    "version": "0.1.0.0",
-    "description": "Visual do Power BI com renderização Canvas 2D focada em desempenho.",
+    "version": "0.2.0.0",
+    "description": "Biblioteca de visuais executivos com galeria, temas e formatação contextual.",
     "supportUrl": "https://github.com/rehkkj/omnivisual/issues",
     "gitHubUrl": "https://github.com/rehkkj/omnivisual"
   },
