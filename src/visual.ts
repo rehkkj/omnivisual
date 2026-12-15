@@ -213,8 +213,8 @@ export class Visual implements IVisual {
       showTitle: this.settings.display.showTitle.value,
       showSubtitle: this.settings.display.showSubtitle.value,
       titleAlignment: String(this.settings.display.titleAlignment.value.value),
-      titleSize: Number(this.settings.display.titleSize.value.value),
-      subtitleSize: Number(this.settings.display.subtitleSize.value.value),
+      titleSize: Number(this.settings.display.titleSize.value),
+      subtitleSize: Number(this.settings.display.subtitleSize.value),
       showFieldGuide: this.settings.display.showFieldGuide.value,
       showInfo: this.settings.display.showInfo.value,
       dataLabels: this.settings.display.dataLabels.value,
@@ -234,8 +234,8 @@ export class Visual implements IVisual {
       formatValue: this.fmt,
       labelOf: (i) => String(this.model?.category?.values[i] ?? ""),
       debugLines: this.diag.enabled ? this.diag.lines() : null,
-      fontFamily: String(this.settings.visualStyle.fontFamily.value.value),
-      fontSize: Number(this.settings.visualStyle.fontSize.value.value),
+      fontFamily: String(this.settings.visualStyle.fontFamily.value),
+      fontSize: Number(this.settings.visualStyle.fontSize.value),
     });
     this.layout = res.layout;
     if (this.diag.enabled) {
