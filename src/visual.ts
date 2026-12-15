@@ -39,7 +39,7 @@ export class Visual implements IVisual {
   private selected = new Set<number>();
   private width = 0; private height = 0;
   private fg = "#333"; private bg = "#fff";
-  private paletteColors: string[] = [];
+  private themeColorForKey: (key: string) => string = (key) => key;
 
   private viewModeSkips = 0;
   private mouse: MouseEvent | null = null;
@@ -152,9 +152,8 @@ export class Visual implements IVisual {
 
     const pal = this.host.colorPalette;
     const useThemeColors = this.settings.visualStyle.useThemeColors.value;
-    this.paletteColors = Array.from({ length: 8 }, (_, index) =>
-      pal.getColor(`omnivisual-${index}`).value,
-    );
+    this.themeColorForKey = (key) =>
+      pal.isHighContrast ? pal.foreground.value : pal.getColor(key).value;
     this.fg = useThemeColors
       ? pal.foreground?.value || "#333"
       : this.settings.visualStyle.textColor.value.value;
@@ -183,10 +182,10 @@ export class Visual implements IVisual {
     const res = this.renderer.draw(this.model, {
       type,
       fill: this.settings.visualStyle.useThemeColors.value
-        ? this.paletteColors[0] || this.settings.visualStyle.fill.value.value
+        ? this.themeColorForKey(this.model?.measureName || "Default")
         : this.settings.visualStyle.fill.value.value,
       gradientEnd: this.settings.visualStyle.useThemeColors.value
-        ? this.paletteColors[1] || this.settings.visualStyle.gradientEnd.value.value
+        ? this.themeColorForKey(`${this.model?.measureName || "Default"} (destaque)`)
         : this.settings.visualStyle.gradientEnd.value.value,
       gradient: this.settings.visualStyle.gradient.value,
       background: this.bg,
@@ -194,7 +193,7 @@ export class Visual implements IVisual {
       animation: animate,
       progress,
       foreground: this.fg,
-      paletteColors: this.paletteColors,
+      themeColorForKey: this.themeColorForKey,
       useThemeColors: this.settings.visualStyle.useThemeColors.value,
       borderColor: this.settings.visualStyle.useThemeColors.value
         ? this.fg

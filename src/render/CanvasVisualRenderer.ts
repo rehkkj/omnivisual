@@ -11,7 +11,7 @@ export interface CanvasVisualOptions {
   gradient: boolean;
   background: string;
   foreground: string;
-  paletteColors: string[];
+  themeColorForKey: (key: string) => string;
   useThemeColors: boolean;
   borderColor: string;
   borderWidth: number;
@@ -514,7 +514,7 @@ export class CanvasVisualRenderer {
     this.resetShadow();
     if (hasHighlights && highlights) {
       ctx.fillStyle = options.useThemeColors
-        ? options.paletteColors[1] || options.gradientEnd
+        ? options.themeColorForKey(`${model.measureName || "Default"} (destaque)`)
         : options.gradientEnd;
       ctx.beginPath();
       for (let i = 0; i < reduced.count; i++) {
@@ -602,7 +602,7 @@ export class CanvasVisualRenderer {
     ctx.globalAlpha = 1;
     if (hasHighlights && highlights) {
       ctx.strokeStyle = options.useThemeColors
-        ? options.paletteColors[1] || options.gradientEnd
+        ? options.themeColorForKey(`${model.measureName || "Default"} (destaque)`)
         : options.gradientEnd;
       ctx.lineWidth = options.lineWidth + 1;
       ctx.beginPath();
@@ -1238,7 +1238,7 @@ export class CanvasVisualRenderer {
       if (!pie) ctx.arc(centerX, centerY, innerRadius, nextAngle, angle, true);
       else ctx.lineTo(centerX, centerY);
       ctx.closePath();
-      ctx.fillStyle = this.paletteColor(i, options);
+      ctx.fillStyle = this.paletteColor(index, options, model);
       ctx.fill();
       if ((options.dataLabels || options.showCategoryLabels) && nextAngle - angle > 0.32) {
         const labelAngle = (angle + nextAngle) / 2;
@@ -1273,7 +1273,7 @@ export class CanvasVisualRenderer {
       for (let i = 0; i < legendCount; i++) {
         const index = indices[i];
         const y = centerY - ((legendCount - 1) * 22) / 2 + i * 22;
-        ctx.fillStyle = this.paletteColor(i, options);
+        ctx.fillStyle = this.paletteColor(index, options, model);
         ctx.fillRect(legendX, y - 5, 10, 10);
         ctx.fillStyle = options.foreground;
         const label = String(model.category?.values[index] ?? "");
@@ -1331,7 +1331,7 @@ export class CanvasVisualRenderer {
       indices[i] = index;
       xPositions[i] = x + width / 2 - LEFT;
       yPositions[i] = TOP + plotHeight / 2;
-      ctx.fillStyle = this.paletteColor(i, options);
+      ctx.fillStyle = this.paletteColor(index, options, model);
       ctx.fillRect(x + 1, TOP + 1, Math.max(1, width - 2), plotHeight - 2);
       if (width > 54 && (options.showCategoryLabels || options.dataLabels)) {
         ctx.fillStyle = options.foreground;
@@ -1565,9 +1565,12 @@ export class CanvasVisualRenderer {
     return this.rankingIndices;
   }
 
-  private paletteColor(index: number, options: CanvasVisualOptions): string {
-    if (options.useThemeColors && options.paletteColors.length > 0) {
-      return options.paletteColors[index % options.paletteColors.length];
+  private paletteColor(index: number, options: CanvasVisualOptions, model?: Model): string {
+    if (options.useThemeColors) {
+      const key = model?.category
+        ? String(model.category.values[index] ?? "")
+        : String(index);
+      return options.themeColorForKey(key);
     }
     if (!options.useThemeColors) {
       return this.colorMix(options.fill, options.gradientEnd, (index % 8) / 7);

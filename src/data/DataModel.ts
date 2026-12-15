@@ -47,7 +47,8 @@ function toNumbersFromValues(values: powerbi.PrimitiveValue[] | undefined): Floa
   if (!values) return null;
   const result = new Float64Array(values.length);
   for (let i = 0; i < values.length; i++) {
-    result[i] = typeof values[i] === "number" ? values[i] : NaN;
+    const value = values[i];
+    result[i] = typeof value === "number" ? value : NaN;
   }
   return result;
 }

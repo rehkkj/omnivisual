@@ -22,8 +22,9 @@ hierárquicas simples, sem subtotais ou pivôs de várias medidas.
 
 No painel de formatação, configure título, subtítulo, alinhamento, tamanho do
 texto, rótulos, legenda, linhas de grade horizontais/verticais, borda e escala do
-medidor. Escolha entre 20 fontes comuns, cores do tema do Power BI ou cores
-personalizadas, fundo transparente, degradê, arredondamento, sombra e espessura
+medidor. Escolha entre 20 fontes comuns, cores do tema do relatório (mapeadas
+pelos nomes das categorias e medidas) ou cores personalizadas, fundo transparente,
+degradê, arredondamento, sombra e espessura
 de linha. A animação suave vem ativada por padrão, respeita
 `prefers-reduced-motion` e pode ser desligada. Também é possível ocultar o seletor,
 as dicas de campos, as dicas de ferramenta e informações auxiliares para deixar o visual mais limpo.
