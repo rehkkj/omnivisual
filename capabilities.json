@@ -357,12 +357,6 @@
             "integer": true
           }
         },
-        "shadow": {
-          "displayName": "Sombra suave",
-          "type": {
-            "bool": true
-          }
-        },
         "gradient": {
           "displayName": "Usar degradê",
           "type": {

@@ -6,36 +6,6 @@ const visualItems = VISUAL_OPTIONS.map((option) => ({
   displayName: option.label,
   value: option.key,
 }));
-const fontItems = [
-  { displayName: "Aptos", value: "Aptos, sans-serif" },
-  { displayName: "Arial", value: "Arial, sans-serif" },
-  { displayName: "Arial Black", value: "Arial Black, sans-serif" },
-  { displayName: "Calibri", value: "Calibri, sans-serif" },
-  { displayName: "Cambria", value: "Cambria, serif" },
-  { displayName: "Candara", value: "Candara, sans-serif" },
-  { displayName: "Century Gothic", value: "Century Gothic, sans-serif" },
-  { displayName: "Consolas", value: "Consolas, monospace" },
-  { displayName: "Courier New", value: "Courier New, monospace" },
-  { displayName: "Franklin Gothic Medium", value: "Franklin Gothic Medium, sans-serif" },
-  { displayName: "Garamond", value: "Garamond, serif" },
-  { displayName: "Georgia", value: "Georgia, serif" },
-  { displayName: "Impact", value: "Impact, sans-serif" },
-  { displayName: "Lucida Console", value: "Lucida Console, monospace" },
-  { displayName: "Palatino Linotype", value: "Palatino Linotype, serif" },
-  { displayName: "Segoe UI", value: "Segoe UI, sans-serif" },
-  { displayName: "Tahoma", value: "Tahoma, sans-serif" },
-  { displayName: "Times New Roman", value: "Times New Roman, serif" },
-  { displayName: "Trebuchet MS", value: "Trebuchet MS, sans-serif" },
-  { displayName: "Verdana", value: "Verdana, sans-serif" },
-];
-const fontSizeItems = [10, 12, 14, 16, 18].map((size) => ({
-  displayName: `${size}px`,
-  value: size,
-}));
-const titleSizeItems = [12, 14, 16, 18, 20, 24, 28, 32].map((size) => ({
-  displayName: `${size}px`,
-  value: size,
-}));
 const titleAlignmentItems = [
   { displayName: "Esquerda", value: "left" },
   { displayName: "Centro", value: "center" },
@@ -122,17 +92,23 @@ class DisplayCard extends formattingSettings.SimpleCard {
     items: titleAlignmentItems,
     value: titleAlignmentItems[0],
   });
-  titleSize = new formattingSettings.ItemDropdown({
+  titleSize = new formattingSettings.NumUpDown({
     name: "titleSize",
-    displayName: "Tamanho do título",
-    items: titleSizeItems,
-    value: titleSizeItems[3],
+    displayName: "Tamanho do título (px)",
+    value: 18,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 10 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 40 },
+    },
   });
-  subtitleSize = new formattingSettings.ItemDropdown({
+  subtitleSize = new formattingSettings.NumUpDown({
     name: "subtitleSize",
-    displayName: "Tamanho do subtítulo",
-    items: titleSizeItems.slice(0, 5),
-    value: titleSizeItems[1],
+    displayName: "Tamanho do subtítulo (px)",
+    value: 12,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 28 },
+    },
   });
   dataLabels = new formattingSettings.ToggleSwitch({
     name: "dataLabels",
@@ -288,11 +264,6 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
     displayName: "Usar degradê",
     value: false,
   });
-  shadow = new formattingSettings.ToggleSwitch({
-    name: "shadow",
-    displayName: "Sombra suave",
-    value: false,
-  });
   cornerRadius = new formattingSettings.ItemDropdown({
     name: "cornerRadius",
     displayName: "Arredondamento das barras",
@@ -316,17 +287,20 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
     displayName: "Animação suave",
     value: true,
   });
-  fontFamily = new formattingSettings.ItemDropdown({
+  fontFamily = new formattingSettings.TextInput({
     name: "fontFamily",
-    displayName: "Fonte",
-    items: fontItems,
-    value: fontItems[0],
+    displayName: "Fonte instalada",
+    value: "Segoe UI, sans-serif",
+    placeholder: "Ex.: Segoe UI",
   });
-  fontSize = new formattingSettings.ItemDropdown({
+  fontSize = new formattingSettings.NumUpDown({
     name: "fontSize",
-    displayName: "Tamanho da fonte",
-    items: fontSizeItems,
-    value: fontSizeItems[1],
+    displayName: "Tamanho do texto (px)",
+    value: 12,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 32 },
+    },
   });
   slices = [
     this.useThemeColors,
@@ -344,7 +318,6 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
     this.lineWidth,
     this.markerSize,
     this.animation,
-    this.shadow,
   ];
 }
 

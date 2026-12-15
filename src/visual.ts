@@ -75,6 +75,7 @@ export class Visual implements IVisual {
     options.element.appendChild(this.root);
     this.renderer = new CanvasVisualRenderer(this.canvas);
     this.visualSelect.addEventListener("change", this.onVisualTypeChange);
+    this.root.addEventListener("mouseleave", this.onRootLeave);
     this.updateVisualHelp();
 
     this.canvas.addEventListener("mousemove", this.onMove);
@@ -147,8 +148,13 @@ export class Visual implements IVisual {
     const w = Math.max(1, Math.floor(options.viewport.width));
     const h = Math.max(1, Math.floor(options.viewport.height));
     this.width = w;
-    this.height = Math.max(1, h - this.toolbar.offsetHeight);
+    this.height = h;
     this.renderer.resize(w, this.height, window.devicePixelRatio || 1);
+    this.root.style.setProperty("--omnivisual-width", `${w}px`);
+    this.visualHelp.hidden =
+      !this.settings.display.showFieldGuide.value ||
+      !this.settings.display.showInfo.value ||
+      w < 360;
 
     const pal = this.host.colorPalette;
     const useThemeColors = this.settings.visualStyle.useThemeColors.value;
@@ -202,7 +208,6 @@ export class Visual implements IVisual {
       cornerRadius: Number(this.settings.visualStyle.cornerRadius.value.value),
       lineWidth: Number(this.settings.visualStyle.lineWidth.value.value),
       markerSize: Number(this.settings.visualStyle.markerSize.value.value),
-      shadow: this.settings.visualStyle.shadow.value,
       title: this.settings.display.title.value,
       subtitle: this.settings.display.subtitle.value,
       showTitle: this.settings.display.showTitle.value,
@@ -270,6 +275,8 @@ export class Visual implements IVisual {
     this.animationStart = performance.now();
     this.renderer.invalidate();
     this.sched.request(() => this.paint(this.diag.now()));
+    this.root.classList.add("omnivisual--toolbar-collapsed");
+    this.visualSelect.blur();
     this.host.persistProperties({
       merge: [{
         objectName: "general",
@@ -277,6 +284,10 @@ export class Visual implements IVisual {
         properties: { chartType: option.key },
       }],
     });
+  };
+
+  private onRootLeave = (): void => {
+    this.root.classList.remove("omnivisual--toolbar-collapsed");
   };
 
   // ---- interação ----
@@ -441,6 +452,117 @@ export class Visual implements IVisual {
   };
 
   public getFormattingModel(): powerbi.visuals.FormattingModel {
+    const type = this.selectedType;
+    const display = this.settings.display;
+    const style = this.settings.visualStyle;
+    const displayNames = new Set([
+      "showToolbar",
+      "showFieldGuide",
+      "showInfo",
+      "showTooltips",
+      "showTitle",
+      "title",
+      "showSubtitle",
+      "subtitle",
+      "titleAlignment",
+      "titleSize",
+      "subtitleSize",
+      "showBorder",
+    ]);
+    const axisTypes: VisualType[] = [
+      "column", "bar", "line", "area", "heatmap", "scatter",
+      "map", "funnel", "waterfall", "pareto", "histogram", "radar",
+    ];
+    if (axisTypes.includes(type)) {
+      [
+        "dataLabels",
+        "showGrid",
+        "horizontalGrid",
+        "verticalGrid",
+        "showCategoryLabels",
+        "showValueLabels",
+      ].forEach((name) => displayNames.add(name));
+    }
+    if (type === "line" || type === "scatter") {
+      displayNames.add("showMarkers");
+    }
+    if (type === "pie" || type === "donut" || type === "treemap") {
+      displayNames.add("showLegend");
+      displayNames.add("dataLabels");
+      displayNames.add("showCategoryLabels");
+    }
+    if (type === "table" || type === "matrix" || type === "ranking") {
+      ["dataLabels", "showCategoryLabels", "tableGrid", "rowAlternation"].forEach((name) => displayNames.add(name));
+    }
+    if (type === "gauge") {
+      ["gaugeMin", "gaugeMax"].forEach((name) => displayNames.add(name));
+    }
+    if (type === "bullet") {
+      ["dataLabels", "showCategoryLabels", "showValueLabels"].forEach((name) => displayNames.add(name));
+    }
+    display.slices = [
+      display.showToolbar,
+      display.showFieldGuide,
+      display.showInfo,
+      display.showTooltips,
+      display.showTitle,
+      display.title,
+      display.showSubtitle,
+      display.subtitle,
+      display.titleAlignment,
+      display.titleSize,
+      display.subtitleSize,
+      display.dataLabels,
+      display.showLegend,
+      display.showGrid,
+      display.horizontalGrid,
+      display.verticalGrid,
+      display.showCategoryLabels,
+      display.showValueLabels,
+      display.showMarkers,
+      display.tableGrid,
+      display.rowAlternation,
+      display.showBorder,
+      display.gaugeMin,
+      display.gaugeMax,
+    ].filter((slice) => displayNames.has(slice.name));
+
+    const styleNames = new Set([
+      "useThemeColors",
+      "transparentBackground",
+      "fontFamily",
+      "fontSize",
+      "animation",
+    ]);
+    if (!style.useThemeColors.value) {
+      ["fill", "background", "textColor"].forEach((name) => styleNames.add(name));
+    }
+    if (!style.useThemeColors.value && display.showBorder.value) styleNames.add("borderColor");
+    if (type === "column" || type === "bar" || type === "area" || type === "histogram") {
+      ["gradient", "cornerRadius"].forEach((name) => styleNames.add(name));
+    }
+    if (type === "line" || type === "area" || type === "radar" || type === "pareto") styleNames.add("lineWidth");
+    if ((type === "line" || type === "scatter") && display.showMarkers.value) styleNames.add("markerSize");
+    if (display.showBorder.value) styleNames.add("borderWidth");
+    if (style.gradient.value || type === "waterfall") styleNames.add("gradientEnd");
+    style.slices = [
+      style.useThemeColors,
+      style.transparentBackground,
+      style.fill,
+      style.gradient,
+      style.gradientEnd,
+      style.background,
+      style.textColor,
+      style.borderColor,
+      style.borderWidth,
+      style.cornerRadius,
+      style.fontFamily,
+      style.fontSize,
+      style.lineWidth,
+      style.markerSize,
+      style.animation,
+    ].filter((slice) => styleNames.has(slice.name));
+    this.settings.cards = [display, style];
     return this.fmtService.buildFormattingModel(this.settings);
   }
 
@@ -453,6 +575,7 @@ export class Visual implements IVisual {
     this.canvas.removeEventListener("contextmenu", this.onContext);
     this.canvas.removeEventListener("wheel", this.onWheel);
     this.visualSelect.removeEventListener("change", this.onVisualTypeChange);
+    this.root.removeEventListener("mouseleave", this.onRootLeave);
     this.host.tooltipService.hide({ immediately: true, isTouchEvent: false });
     this.renderer.invalidate();
     this.model = null;

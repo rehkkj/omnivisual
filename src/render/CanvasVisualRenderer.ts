@@ -18,7 +18,6 @@ export interface CanvasVisualOptions {
   cornerRadius: number;
   lineWidth: number;
   markerSize: number;
-  shadow: boolean;
   title: string;
   subtitle: string;
   showTitle: boolean;
@@ -64,11 +63,6 @@ export interface CanvasVisualLayout extends Layout {
   outerRadius?: number;
 }
 
-const LEFT = 54;
-const TOP = 60;
-const RIGHT = 14;
-const BOTTOM = 32;
-const ROW_HEIGHT = 28;
 const MAX_DRAWN_POINTS = 1400;
 const LAND_SHAPES: number[][][] = [
   [[-168, 70], [-145, 72], [-128, 55], [-117, 33], [-104, 22], [-98, 14], [-82, 9], [-78, 25], [-60, 48], [-82, 60], [-105, 72], [-130, 73]],
@@ -83,6 +77,8 @@ export class CanvasVisualRenderer {
   private width = 0;
   private height = 0;
   private dpr = 0;
+  private topInset = 24;
+  private rowHeight = 28;
   private reducedSource: Float64Array | null = null;
   private reducedBuckets = -1;
   private reduced: Reduced | null = null;
@@ -91,6 +87,18 @@ export class CanvasVisualRenderer {
   private rankingIndices: Int32Array | null = null;
   private previousFrame: HTMLCanvasElement;
   private transitionActive = false;
+
+  private get plotLeft(): number {
+    return Math.max(30, Math.min(54, this.width * 0.15));
+  }
+
+  private get plotRight(): number {
+    return this.width < 280 ? 8 : 14;
+  }
+
+  private get plotBottom(): number {
+    return this.height < 150 ? 18 : 32;
+  }
 
   constructor(private canvas: HTMLCanvasElement) {
     const context = canvas.getContext("2d", { alpha: true });
@@ -134,12 +142,17 @@ export class CanvasVisualRenderer {
   }
 
   scrollRows(delta: number, totalRows: number): void {
-    const visibleRows = Math.max(1, Math.floor((this.height - TOP - BOTTOM) / ROW_HEIGHT));
+    const visibleRows = Math.max(1, Math.floor((this.height - this.topInset - this.plotBottom) / this.rowHeight));
     this.tableOffset = Math.max(0, Math.min(totalRows - visibleRows, this.tableOffset + delta));
   }
 
   draw(model: Model | null, options: CanvasVisualOptions): { layout: CanvasVisualLayout; drawn: number } {
     const { ctx } = this;
+    const hasTitle = options.showTitle && options.title.trim().length > 0;
+    const hasSubtitle = options.showSubtitle && options.subtitle.trim().length > 0;
+    this.topInset = hasTitle ? (hasSubtitle && this.height >= 120 ? 56 : 36) : 24;
+    if (this.height < 100) this.topInset = Math.min(this.topInset, 30);
+    this.rowHeight = Math.max(22, Math.min(48, options.fontSize + 14));
     this.clear(options.background, options.transparentBackground);
     ctx.font = `${options.fontSize}px ${options.fontFamily}`;
     ctx.textBaseline = "middle";
@@ -150,8 +163,8 @@ export class CanvasVisualRenderer {
     } else if (!this.hasRequiredFields(model, options.type)) {
       result = options.showFieldGuide ? this.drawGuide(model, options) : this.drawPreview(options);
     } else {
-      const plotWidth = Math.max(1, this.width - LEFT - RIGHT);
-      const plotHeight = Math.max(1, this.height - TOP - BOTTOM);
+      const plotWidth = Math.max(1, this.width - this.plotLeft - this.plotRight);
+      const plotHeight = Math.max(1, this.height - this.topInset - this.plotBottom);
       switch (options.type) {
         case "column":
           result = this.drawBars(model, options, plotWidth, plotHeight, false);
@@ -284,21 +297,21 @@ export class CanvasVisualRenderer {
     ctx.fillStyle = options.fill;
     ctx.globalAlpha = 1;
     ctx.font = `600 ${Math.max(14, options.fontSize + 4)}px ${options.fontFamily}`;
-    ctx.fillText(title, this.width / 2, this.height / 2 - 26);
+    ctx.fillText(title, this.width / 2, this.height / 2 - 26, this.width - 24);
     ctx.fillStyle = options.foreground;
     ctx.font = `${options.fontSize}px ${options.fontFamily}`;
-    ctx.fillText(required, this.width / 2, this.height / 2 + 2);
+    ctx.fillText(required, this.width / 2, this.height / 2 + 2, this.width - 24);
     ctx.globalAlpha = 0.72;
-    ctx.fillText(missing, this.width / 2, this.height / 2 + 26);
+    ctx.fillText(missing, this.width / 2, this.height / 2 + 26, this.width - 24);
     ctx.globalAlpha = 1;
     return { layout: this.emptyLayout(), drawn: 0 };
   }
 
   private drawPreview(options: CanvasVisualOptions): { layout: CanvasVisualLayout; drawn: number } {
     const ctx = this.ctx;
-    const left = Math.max(12, Math.min(LEFT, this.width * 0.15));
+    const left = Math.max(12, Math.min(this.plotLeft, this.width * 0.15));
     const width = Math.max(16, this.width - left * 2);
-    const top = TOP + 8;
+    const top = this.topInset + 8;
     const height = Math.max(16, this.height - top - 28);
     const bottom = top + height;
     const centerX = left + width / 2;
@@ -481,12 +494,16 @@ export class CanvasVisualRenderer {
     plotHeight: number,
     horizontal: boolean,
   ): { layout: CanvasVisualLayout; drawn: number } {
-    const buckets = Math.max(1, Math.min(MAX_DRAWN_POINTS, Math.floor(plotWidth / 3)));
+    const availableLength = horizontal ? plotHeight : plotWidth;
+    const buckets = Math.max(
+      1,
+      Math.min(MAX_DRAWN_POINTS, Math.floor(availableLength / Math.max(3, options.fontSize * 1.5))),
+    );
     const reduced = this.reduce(model.values, buckets);
     const { min, max } = minMax(reduced.values, reduced.count);
     const base = horizontal
       ? this.valueX(0, min, max, plotWidth)
-      : TOP + (plotHeight * max) / (max - min);
+      : this.topInset + (plotHeight * max) / (max - min);
     const slot = horizontal ? plotHeight / reduced.count : plotWidth / reduced.count;
     const size = Math.max(1, slot * 0.76);
     const progress = this.progress(options);
@@ -500,8 +517,8 @@ export class CanvasVisualRenderer {
     for (let i = 0; i < reduced.count; i++) {
       const value = reduced.values[i];
       if (!Number.isFinite(value)) continue;
-      const x = horizontal ? this.valueX(value, min, max, plotWidth) : LEFT + i * slot + (slot - size) / 2;
-      const y = horizontal ? TOP + i * slot + (slot - size) / 2 : this.valueY(value, min, max, plotHeight);
+      const x = horizontal ? this.valueX(value, min, max, plotWidth) : this.plotLeft + i * slot + (slot - size) / 2;
+      const y = horizontal ? this.topInset + i * slot + (slot - size) / 2 : this.valueY(value, min, max, plotHeight);
       const extent = Math.max(1, Math.abs((horizontal ? x : y) - base) * progress);
       if (horizontal) {
         this.addBarPath(value < 0 ? base - extent : base, y, extent, size, options.cornerRadius);
@@ -511,7 +528,6 @@ export class CanvasVisualRenderer {
     }
     ctx.fill();
     ctx.globalAlpha = 1;
-    this.resetShadow();
     if (hasHighlights && highlights) {
       ctx.fillStyle = options.useThemeColors
         ? options.themeColorForKey(`${model.measureName || "Default"} (destaque)`)
@@ -520,23 +536,23 @@ export class CanvasVisualRenderer {
       for (let i = 0; i < reduced.count; i++) {
         const value = highlights[reduced.index[i]];
         if (!Number.isFinite(value)) continue;
-        const x = horizontal ? this.valueX(value, min, max, plotWidth) : LEFT + i * slot + (slot - size) / 2;
-        const y = horizontal ? TOP + i * slot + (slot - size) / 2 : this.valueY(value, min, max, plotHeight);
+        const x = horizontal ? this.valueX(value, min, max, plotWidth) : this.plotLeft + i * slot + (slot - size) / 2;
+        const y = horizontal ? this.topInset + i * slot + (slot - size) / 2 : this.valueY(value, min, max, plotHeight);
         const extent = Math.max(1, Math.abs((horizontal ? x : y) - base));
         if (horizontal) this.addBarPath(value < 0 ? base - extent : base, y, extent, size, options.cornerRadius);
         else this.addBarPath(x, value < 0 ? base : base - extent, size, extent, options.cornerRadius);
       }
       ctx.fill();
     }
-    if (options.dataLabels && reduced.count <= 40) {
+    if (options.dataLabels && reduced.count <= 40 && slot >= (horizontal ? 18 : 32)) {
       ctx.fillStyle = options.foreground;
       ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
       ctx.textAlign = horizontal ? "left" : "center";
       for (let i = 0; i < reduced.count; i++) {
         const value = reduced.values[i];
         if (!Number.isFinite(value)) continue;
-        const x = horizontal ? this.valueX(value, min, max, plotWidth) : LEFT + i * slot + slot / 2;
-        const y = horizontal ? TOP + i * slot + slot / 2 : this.valueY(value, min, max, plotHeight);
+        const x = horizontal ? this.valueX(value, min, max, plotWidth) : this.plotLeft + i * slot + slot / 2;
+        const y = horizontal ? this.topInset + i * slot + slot / 2 : this.valueY(value, min, max, plotHeight);
         ctx.fillText(options.formatValue(value), horizontal ? x + 5 : x, horizontal ? y : y - 8);
       }
     }
@@ -545,8 +561,8 @@ export class CanvasVisualRenderer {
       layout: {
         ...this.emptyLayout(),
         mode: horizontal ? "row" : "category",
-        left: LEFT,
-        top: TOP,
+        left: this.plotLeft,
+        top: this.topInset,
         plotW: plotWidth,
         plotH: plotHeight,
         count: reduced.count,
@@ -581,7 +597,7 @@ export class CanvasVisualRenderer {
     for (let i = 0; i < count; i++) {
       const value = reduced.values[i];
       if (!Number.isFinite(value)) continue;
-      const x = LEFT + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
+      const x = this.plotLeft + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
       const y = this.valueY(value, min, max, plotHeight);
       if (!hasLinePoint) {
         ctx.moveTo(x, y);
@@ -590,15 +606,14 @@ export class CanvasVisualRenderer {
       else ctx.lineTo(x, y);
     }
     if (area) {
-      ctx.lineTo(LEFT + ((count - 1) * plotWidth) / Math.max(1, reduced.count - 1), TOP + plotHeight);
-      ctx.lineTo(LEFT, TOP + plotHeight);
+      ctx.lineTo(this.plotLeft + ((count - 1) * plotWidth) / Math.max(1, reduced.count - 1), this.topInset + plotHeight);
+      ctx.lineTo(this.plotLeft, this.topInset + plotHeight);
       ctx.closePath();
       ctx.globalAlpha = hasHighlights ? 0.1 : 0.35;
       ctx.fill();
     }
     ctx.globalAlpha = hasHighlights ? 0.24 : 1;
     ctx.stroke();
-    this.resetShadow();
     ctx.globalAlpha = 1;
     if (hasHighlights && highlights) {
       ctx.strokeStyle = options.useThemeColors
@@ -610,7 +625,7 @@ export class CanvasVisualRenderer {
       for (let i = 0; i < count; i++) {
         const value = highlights[reduced.index[i]];
         if (!Number.isFinite(value)) continue;
-        const x = LEFT + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
+        const x = this.plotLeft + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
         const y = this.valueY(value, min, max, plotHeight);
         if (!hasHighlightPoint) {
           ctx.moveTo(x, y);
@@ -625,21 +640,21 @@ export class CanvasVisualRenderer {
       for (let i = 0; i < count; i++) {
         const value = reduced.values[i];
         if (!Number.isFinite(value)) continue;
-        const x = LEFT + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
+        const x = this.plotLeft + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
         const y = this.valueY(value, min, max, plotHeight);
         ctx.beginPath();
         ctx.arc(x, y, options.markerSize, 0, Math.PI * 2);
         ctx.fill();
       }
     }
-    if (options.dataLabels && reduced.count <= 25) {
+    if (options.dataLabels && reduced.count <= 12 && plotWidth / reduced.count >= 36) {
       ctx.fillStyle = options.foreground;
       ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
       ctx.textAlign = "center";
       for (let i = 0; i < count; i++) {
         const value = reduced.values[i];
         if (!Number.isFinite(value)) continue;
-        const x = LEFT + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
+        const x = this.plotLeft + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
         ctx.fillText(options.formatValue(value), x, this.valueY(value, min, max, plotHeight) - 8);
       }
     }
@@ -648,8 +663,8 @@ export class CanvasVisualRenderer {
       layout: {
         ...this.emptyLayout(),
         mode: "category",
-        left: LEFT,
-        top: TOP,
+        left: this.plotLeft,
+        top: this.topInset,
         plotW: plotWidth,
         plotH: plotHeight,
         count: reduced.count,
@@ -672,19 +687,19 @@ export class CanvasVisualRenderer {
     const { min, max } = minMax(reduced.values, reduced.count);
     const cellWidth = plotWidth / reduced.count;
     const cellHeight = Math.max(12, Math.min(34, plotHeight / 8));
-    const top = TOP + (plotHeight - cellHeight) / 2;
+    const top = this.topInset + (plotHeight - cellHeight) / 2;
     const ctx = this.ctx;
     for (let i = 0; i < reduced.count; i++) {
       const value = reduced.values[i];
       if (!Number.isFinite(value)) continue;
       const ratio = Math.max(0, Math.min(1, (value - min) / (max - min)));
       ctx.fillStyle = this.colorMix(options.fill, options.gradientEnd, ratio);
-      ctx.fillRect(LEFT + i * cellWidth + 1, top, Math.max(1, cellWidth - 2), cellHeight);
-      if (options.dataLabels && reduced.count <= 30) {
+      ctx.fillRect(this.plotLeft + i * cellWidth + 1, top, Math.max(1, cellWidth - 2), cellHeight);
+      if (options.dataLabels && reduced.count <= 30 && cellWidth >= 48) {
         ctx.fillStyle = options.foreground;
         ctx.textAlign = "center";
         ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
-        ctx.fillText(options.formatValue(value), LEFT + i * cellWidth + cellWidth / 2, top + cellHeight / 2, cellWidth - 4);
+        ctx.fillText(options.formatValue(value), this.plotLeft + i * cellWidth + cellWidth / 2, top + cellHeight / 2, cellWidth - 4);
       }
     }
     this.drawCategoryLabels(model, options, reduced.index, reduced.count, cellWidth, false);
@@ -692,7 +707,7 @@ export class CanvasVisualRenderer {
       layout: {
         ...this.emptyLayout(),
         mode: "category",
-        left: LEFT,
+        left: this.plotLeft,
         top,
         plotW: plotWidth,
         plotH: cellHeight,
@@ -739,9 +754,9 @@ export class CanvasVisualRenderer {
       ctx.fillStyle = options.foreground;
       if (options.showCategoryLabels) {
         ctx.textAlign = "center";
-        ctx.fillText("Eixo X", LEFT + plotWidth / 2, this.height - 8);
+        ctx.fillText("Eixo X", this.plotLeft + plotWidth / 2, this.height - 8);
         ctx.save();
-        ctx.translate(12, TOP + plotHeight / 2);
+        ctx.translate(12, this.topInset + plotHeight / 2);
         ctx.rotate(-Math.PI / 2);
         ctx.fillText("Eixo Y", 0, 0);
         ctx.restore();
@@ -753,13 +768,13 @@ export class CanvasVisualRenderer {
         const y = verticalValues[index];
         if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
         xPositions[i] = ((x - xRange.min) / (xRange.max - xRange.min)) * plotWidth;
-        yPositions[i] = TOP + ((yRange.max - y) / (yRange.max - yRange.min)) * plotHeight;
-        this.drawPoint(LEFT + xPositions[i], yPositions[i], options, index);
-        if (options.dataLabels && count <= 24 && Number.isFinite(model.values[index])) {
+        yPositions[i] = this.topInset + ((yRange.max - y) / (yRange.max - yRange.min)) * plotHeight;
+        this.drawPoint(this.plotLeft + xPositions[i], yPositions[i], options, index);
+        if (options.dataLabels && count <= 12 && Number.isFinite(model.values[index])) {
           ctx.fillStyle = options.foreground;
           ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
           ctx.textAlign = "left";
-          ctx.fillText(options.formatValue(y), LEFT + xPositions[i] + 5, yPositions[i] - 5);
+          ctx.fillText(options.formatValue(y), this.plotLeft + xPositions[i] + 5, yPositions[i] - 5);
         }
         drawn++;
       }
@@ -772,13 +787,13 @@ export class CanvasVisualRenderer {
         const latitude = verticalValues[index];
         if (!Number.isFinite(longitude) || !Number.isFinite(latitude) || longitude < -180 || longitude > 180 || latitude < -90 || latitude > 90) continue;
         xPositions[i] = ((longitude + 180) / 360) * plotWidth;
-        yPositions[i] = TOP + ((90 - latitude) / 180) * plotHeight;
-        this.drawPoint(LEFT + xPositions[i], yPositions[i], options, index);
-        if (options.dataLabels && count <= 24 && Number.isFinite(model.values[index])) {
+        yPositions[i] = this.topInset + ((90 - latitude) / 180) * plotHeight;
+        this.drawPoint(this.plotLeft + xPositions[i], yPositions[i], options, index);
+        if (options.dataLabels && count <= 12 && Number.isFinite(model.values[index])) {
           ctx.fillStyle = options.foreground;
           ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
           ctx.textAlign = "left";
-          ctx.fillText(options.formatValue(model.values[index]), LEFT + xPositions[i] + 5, yPositions[i] - 5);
+          ctx.fillText(options.formatValue(model.values[index]), this.plotLeft + xPositions[i] + 5, yPositions[i] - 5);
         }
         drawn++;
       }
@@ -786,10 +801,10 @@ export class CanvasVisualRenderer {
         ctx.globalAlpha = 0.65;
         ctx.fillStyle = options.foreground;
         ctx.textAlign = "right";
-        ctx.fillText("Pontos por coordenadas • sem mapa de ruas", this.width - RIGHT, this.height - 10);
+        ctx.fillText("Pontos por coordenadas • sem mapa de ruas", this.width - this.plotRight, this.height - 10);
         if (count < model.rowCount) {
           ctx.textAlign = "left";
-          ctx.fillText(`${count} de ${model.rowCount} pontos exibidos`, LEFT, this.height - 10);
+          ctx.fillText(`${count} de ${model.rowCount} pontos exibidos`, this.plotLeft, this.height - 10);
         }
         ctx.globalAlpha = 1;
       }
@@ -799,8 +814,8 @@ export class CanvasVisualRenderer {
       layout: {
         ...this.emptyLayout(),
         mode: "point",
-        left: LEFT,
-        top: TOP,
+        left: this.plotLeft,
+        top: this.topInset,
         plotW: plotWidth,
         plotH: plotHeight,
         count,
@@ -856,32 +871,32 @@ export class CanvasVisualRenderer {
     options: CanvasVisualOptions,
   ): { layout: CanvasVisualLayout; drawn: number } {
     const ctx = this.ctx;
-    const visibleRows = Math.max(1, Math.floor((this.height - TOP - BOTTOM) / ROW_HEIGHT));
+    const visibleRows = Math.max(1, Math.floor((this.height - this.topInset - this.plotBottom) / this.rowHeight));
     this.tableOffset = Math.max(0, Math.min(this.tableOffset, model.rowCount - visibleRows));
     const count = Math.max(0, Math.min(visibleRows, model.rowCount - this.tableOffset));
     const indices = new Int32Array(count);
     const ranking = options.type === "ranking" ? this.getRankingIndices(model.values) : null;
     ctx.fillStyle = options.fill;
     ctx.globalAlpha = 0.14;
-    ctx.fillRect(LEFT, TOP, this.width - LEFT - RIGHT, ROW_HEIGHT);
+    ctx.fillRect(this.plotLeft, this.topInset, this.width - this.plotLeft - this.plotRight, this.rowHeight);
     ctx.globalAlpha = 1;
     ctx.fillStyle = options.foreground;
     ctx.textAlign = "left";
     ctx.font = `600 ${options.fontSize}px ${options.fontFamily}`;
-    ctx.fillText(options.type === "matrix" ? "Categoria / Subcategoria" : "Categoria", LEFT + 8, TOP + ROW_HEIGHT / 2);
+    ctx.fillText(options.type === "matrix" ? "Categoria / Subcategoria" : "Categoria", this.plotLeft + 8, this.topInset + this.rowHeight / 2);
     ctx.textAlign = "right";
-    ctx.fillText(model.measureName || "Valor", this.width - RIGHT - 8, TOP + ROW_HEIGHT / 2);
+    ctx.fillText(model.measureName || "Valor", this.width - this.plotRight - 8, this.topInset + this.rowHeight / 2);
     ctx.font = `${options.fontSize}px ${options.fontFamily}`;
 
     for (let row = 0; row < count; row++) {
       const position = this.tableOffset + row;
       const index = ranking ? ranking[position] : position;
       indices[row] = index;
-      const y = TOP + (row + 1) * ROW_HEIGHT;
+      const y = this.topInset + (row + 1) * this.rowHeight;
       if (options.selected.has(index) || (options.rowAlternation && row % 2 === 1)) {
         ctx.globalAlpha = options.selected.has(index) ? 0.16 : 0.04;
         ctx.fillStyle = options.foreground;
-        ctx.fillRect(LEFT, y, this.width - LEFT - RIGHT, ROW_HEIGHT);
+        ctx.fillRect(this.plotLeft, y, this.width - this.plotLeft - this.plotRight, this.rowHeight);
         ctx.globalAlpha = 1;
       }
       const category = String(model.category?.values[index] ?? "");
@@ -892,16 +907,16 @@ export class CanvasVisualRenderer {
       ctx.fillStyle = options.foreground;
       ctx.textAlign = "left";
       const label = subcategory ? `  ${category}  ›  ${subcategory}` : category;
-      ctx.fillText(label.slice(0, 48), LEFT + 8, y + ROW_HEIGHT / 2);
+      ctx.fillText(label.slice(0, 48), this.plotLeft + 8, y + this.rowHeight / 2);
       ctx.textAlign = "right";
       const value = model.values[index];
-      ctx.fillText(Number.isFinite(value) ? options.formatValue(value) : "—", this.width - RIGHT - 8, y + ROW_HEIGHT / 2);
+      ctx.fillText(Number.isFinite(value) ? options.formatValue(value) : "—", this.width - this.plotRight - 8, y + this.rowHeight / 2);
       if (options.tableGrid) {
         ctx.globalAlpha = 0.12;
         ctx.strokeStyle = options.foreground;
         ctx.beginPath();
-        ctx.moveTo(LEFT, y + ROW_HEIGHT);
-        ctx.lineTo(this.width - RIGHT, y + ROW_HEIGHT);
+        ctx.moveTo(this.plotLeft, y + this.rowHeight);
+        ctx.lineTo(this.width - this.plotRight, y + this.rowHeight);
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
@@ -912,21 +927,35 @@ export class CanvasVisualRenderer {
       ctx.fillStyle = options.foreground;
       ctx.fillText(
         `${this.tableOffset + 1}–${this.tableOffset + count} de ${model.rowCount} • role para navegar`,
-        this.width - RIGHT,
+        this.width - this.plotRight,
         this.height - 10,
       );
+      ctx.globalAlpha = 1;
+    }
+    if (model.rowCount > visibleRows) {
+      const trackX = this.width - this.plotRight - 3;
+      const trackY = this.topInset + this.rowHeight;
+      const trackHeight = count * this.rowHeight;
+      const thumbHeight = Math.max(18, trackHeight * (visibleRows / model.rowCount));
+      const scrollRange = Math.max(1, model.rowCount - visibleRows);
+      const thumbY = trackY + (this.tableOffset / scrollRange) * Math.max(0, trackHeight - thumbHeight);
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = options.foreground;
+      ctx.fillRect(trackX, trackY, 2, trackHeight);
+      ctx.globalAlpha = 0.62;
+      ctx.fillRect(trackX - 1, thumbY, 4, thumbHeight);
       ctx.globalAlpha = 1;
     }
     return {
       layout: {
         ...this.emptyLayout(),
         mode: "row",
-        left: LEFT,
-        top: TOP + ROW_HEIGHT,
-        plotW: this.width - LEFT - RIGHT,
-        plotH: count * ROW_HEIGHT,
+        left: this.plotLeft,
+        top: this.topInset + this.rowHeight,
+        plotW: this.width - this.plotLeft - this.plotRight,
+        plotH: count * this.rowHeight,
         count,
-        slot: ROW_HEIGHT,
+        slot: this.rowHeight,
         index: indices,
         total: model.rowCount,
         reduced: count < model.rowCount,
@@ -941,7 +970,7 @@ export class CanvasVisualRenderer {
     plotWidth: number,
     plotHeight: number,
   ): { layout: CanvasVisualLayout; drawn: number } {
-    const histogram = calculateHistogram(model.values, Math.max(4, Math.min(20, Math.floor(plotWidth / 42))));
+    const histogram = calculateHistogram(model.values, Math.max(1, Math.min(20, Math.floor(plotWidth / 42))));
     if (histogram.sampleCount === 0) {
       return options.showFieldGuide ? this.drawGuide(model, options) : this.drawPreview(options);
     }
@@ -955,22 +984,21 @@ export class CanvasVisualRenderer {
     for (let i = 0; i < histogram.counts.length; i++) {
       const barHeight = (histogram.counts[i] / max) * plotHeight;
       this.addBarPath(
-        LEFT + i * slot + (slot - barWidth) / 2,
-        TOP + plotHeight - barHeight,
+        this.plotLeft + i * slot + (slot - barWidth) / 2,
+        this.topInset + plotHeight - barHeight,
         barWidth,
         barHeight,
         options.cornerRadius,
       );
     }
     ctx.fill();
-    this.resetShadow();
     if (options.dataLabels) {
       ctx.fillStyle = options.foreground;
       ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
       ctx.textAlign = "center";
       histogram.counts.forEach((count, i) => {
-        const x = LEFT + i * slot + slot / 2;
-        const y = TOP + plotHeight - (count / max) * plotHeight;
+        const x = this.plotLeft + i * slot + slot / 2;
+        const y = this.topInset + plotHeight - (count / max) * plotHeight;
         ctx.fillText(String(count), x, y - 8);
       });
     }
@@ -982,7 +1010,7 @@ export class CanvasVisualRenderer {
       for (let i = 0; i < histogram.counts.length; i++) {
         ctx.fillText(
           `${options.formatValue(histogram.edges[i])}–${options.formatValue(histogram.edges[i + 1])}`,
-          LEFT + i * slot + slot / 2,
+          this.plotLeft + i * slot + slot / 2,
           this.height - 10,
           slot - 2,
         );
@@ -1014,8 +1042,8 @@ export class CanvasVisualRenderer {
       const value = model.values[index];
       if (!Number.isFinite(value) || value <= 0) continue;
       const width = Math.max(2, (plotWidth * value) / max);
-      const x = LEFT + (plotWidth - width) / 2;
-      const y = TOP + row * rowHeight;
+      const x = this.plotLeft + (plotWidth - width) / 2;
+      const y = this.topInset + row * rowHeight;
       ctx.fillStyle = options.fill;
       ctx.globalAlpha = 0.9 - (row / Math.max(1, count)) * 0.3;
       ctx.fillRect(x, y, width, Math.max(2, rowHeight - 3));
@@ -1032,8 +1060,8 @@ export class CanvasVisualRenderer {
       layout: {
         ...this.emptyLayout(),
         mode: "row",
-        left: LEFT,
-        top: TOP,
+        left: this.plotLeft,
+        top: this.topInset,
         plotW: plotWidth,
         plotH: count * rowHeight,
         count,
@@ -1072,7 +1100,7 @@ export class CanvasVisualRenderer {
       const previous = i === 0 ? 0 : cumulative[i - 1];
       const y1 = this.valueY(previous, min, max, plotHeight);
       const y2 = this.valueY(cumulative[i], min, max, plotHeight);
-      const x = LEFT + i * slot + (slot - barWidth) / 2;
+      const x = this.plotLeft + i * slot + (slot - barWidth) / 2;
       ctx.fillStyle = delta < 0 ? options.gradientEnd : options.fill;
       ctx.fillRect(x, Math.min(y1, y2), barWidth, Math.max(1, Math.abs(y2 - y1)));
       if (options.showCategoryLabels && count <= 20) {
@@ -1081,7 +1109,7 @@ export class CanvasVisualRenderer {
         ctx.textAlign = "center";
         ctx.fillText(String(model.category?.values[i] ?? "").slice(0, 9), x + barWidth / 2, this.height - 10);
       }
-      if (options.dataLabels && count <= 24) {
+      if (options.dataLabels && count <= 24 && slot >= 24) {
         ctx.fillStyle = options.foreground;
         ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
         ctx.textAlign = "center";
@@ -1092,15 +1120,15 @@ export class CanvasVisualRenderer {
       ctx.fillStyle = options.foreground;
       ctx.textAlign = "right";
       ctx.globalAlpha = 0.7;
-      ctx.fillText(`${count} de ${model.rowCount} etapas exibidas`, this.width - RIGHT, this.height - 10);
+      ctx.fillText(`${count} de ${model.rowCount} etapas exibidas`, this.width - this.plotRight, this.height - 10);
       ctx.globalAlpha = 1;
     }
     return {
       layout: {
         ...this.emptyLayout(),
         mode: "category",
-        left: LEFT,
-        top: TOP,
+        left: this.plotLeft,
+        top: this.topInset,
         plotW: plotWidth,
         plotH: plotHeight,
         count,
@@ -1145,28 +1173,28 @@ export class CanvasVisualRenderer {
     const points = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       const value = shown[i];
-      const x = LEFT + i * slot + (slot - barWidth) / 2;
+      const x = this.plotLeft + i * slot + (slot - barWidth) / 2;
       const y = this.valueY(value, min, Math.max(axisMax, max), plotHeight);
-      ctx.rect(x, y, barWidth, Math.max(1, TOP + plotHeight - y));
+      ctx.rect(x, y, barWidth, Math.max(1, this.topInset + plotHeight - y));
       cumulative += value;
-      points[i] = TOP + plotHeight - (cumulative / total) * plotHeight;
+      points[i] = this.topInset + plotHeight - (cumulative / total) * plotHeight;
     }
     ctx.fill();
     ctx.strokeStyle = options.gradientEnd;
     ctx.lineWidth = options.lineWidth;
     ctx.beginPath();
     for (let i = 0; i < count; i++) {
-      const x = LEFT + (i * plotWidth) / Math.max(1, count - 1);
+      const x = this.plotLeft + (i * plotWidth) / Math.max(1, count - 1);
       if (i === 0) ctx.moveTo(x, points[i]);
       else ctx.lineTo(x, points[i]);
     }
     ctx.stroke();
-    if (options.dataLabels && count <= 24) {
+    if (options.dataLabels && count <= 24 && slot >= 32) {
       ctx.fillStyle = options.foreground;
       ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
       ctx.textAlign = "center";
       for (let i = 0; i < count; i++) {
-        const x = LEFT + i * slot + slot / 2;
+        const x = this.plotLeft + i * slot + slot / 2;
         const y = this.valueY(shown[i], min, Math.max(axisMax, max), plotHeight);
         ctx.fillText(options.formatValue(shown[i]), x, y - 8);
       }
@@ -1178,7 +1206,7 @@ export class CanvasVisualRenderer {
       for (let i = 0; i < count; i++) {
         ctx.fillText(
           String(model.category?.values[indices[i]] ?? "").slice(0, 9),
-          LEFT + i * slot + slot / 2,
+          this.plotLeft + i * slot + slot / 2,
           this.height - 10,
         );
       }
@@ -1187,8 +1215,8 @@ export class CanvasVisualRenderer {
       layout: {
         ...this.emptyLayout(),
         mode: "category",
-        left: LEFT,
-        top: TOP,
+        left: this.plotLeft,
+        top: this.topInset,
         plotW: plotWidth,
         plotH: plotHeight,
         count,
@@ -1218,10 +1246,10 @@ export class CanvasVisualRenderer {
     const ends = new Float32Array(count);
     const hasLegend = options.showLegend && this.width >= 400;
     const centerX = hasLegend ? this.width * 0.36 : this.width / 2;
-    const centerY = (this.height + TOP) / 2;
+    const centerY = (this.height + this.topInset) / 2;
     const outerRadius = Math.max(12, Math.min(
       hasLegend ? this.width * 0.29 : this.width * 0.38,
-      (this.height - TOP - BOTTOM) * 0.42,
+      (this.height - this.topInset - this.plotBottom) * 0.42,
     ));
     const innerRadius = pie ? 0 : outerRadius * 0.56;
     const ctx = this.ctx;
@@ -1266,8 +1294,8 @@ export class CanvasVisualRenderer {
     }
     if (hasLegend) {
       const legendX = centerX + outerRadius + 18;
-      const legendWidth = this.width - legendX - RIGHT;
-      const legendCount = Math.min(count, Math.max(3, Math.floor((this.height - TOP - BOTTOM) / 24)));
+      const legendWidth = this.width - legendX - this.plotRight;
+      const legendCount = Math.min(count, Math.max(3, Math.floor((this.height - this.topInset - this.plotBottom) / 24)));
       ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
       ctx.textAlign = "left";
       for (let i = 0; i < legendCount; i++) {
@@ -1322,24 +1350,24 @@ export class CanvasVisualRenderer {
     const indices = new Int32Array(count);
     const xPositions = new Float32Array(count);
     const yPositions = new Float32Array(count);
-    let x = LEFT;
+    let x = this.plotLeft;
     const ctx = this.ctx;
     for (let i = 0; i < count; i++) {
       const index = sorted[i];
       const value = Number.isFinite(model.values[index]) ? Math.max(0, model.values[index]) : 0;
       const width = Math.max(1, (value / total) * plotWidth);
       indices[i] = index;
-      xPositions[i] = x + width / 2 - LEFT;
-      yPositions[i] = TOP + plotHeight / 2;
+      xPositions[i] = x + width / 2 - this.plotLeft;
+      yPositions[i] = this.topInset + plotHeight / 2;
       ctx.fillStyle = this.paletteColor(index, options, model);
-      ctx.fillRect(x + 1, TOP + 1, Math.max(1, width - 2), plotHeight - 2);
+      ctx.fillRect(x + 1, this.topInset + 1, Math.max(1, width - 2), plotHeight - 2);
       if (width > 54 && (options.showCategoryLabels || options.dataLabels)) {
         ctx.fillStyle = options.foreground;
         ctx.textAlign = "center";
         ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
         const category = options.showCategoryLabels ? String(model.category?.values[index] ?? "") : "";
         const valueLabel = options.dataLabels ? options.formatValue(value) : "";
-        ctx.fillText(`${category || valueLabel}`.slice(0, 12), x + width / 2, TOP + plotHeight / 2);
+        ctx.fillText(`${category || valueLabel}`.slice(0, 12), x + width / 2, this.topInset + plotHeight / 2);
       }
       x += width;
     }
@@ -1347,15 +1375,15 @@ export class CanvasVisualRenderer {
       ctx.fillStyle = options.foreground;
       ctx.textAlign = "right";
       ctx.globalAlpha = 0.65;
-      ctx.fillText(`${count} maiores de ${model.rowCount} categorias`, this.width - RIGHT, this.height - 10);
+      ctx.fillText(`${count} maiores de ${model.rowCount} categorias`, this.width - this.plotRight, this.height - 10);
       ctx.globalAlpha = 1;
     }
     return {
       layout: {
         ...this.emptyLayout(),
         mode: "point",
-        left: LEFT,
-        top: TOP,
+        left: this.plotLeft,
+        top: this.topInset,
         plotW: plotWidth,
         plotH: plotHeight,
         count,
@@ -1411,7 +1439,7 @@ export class CanvasVisualRenderer {
   ): { layout: CanvasVisualLayout; drawn: number } {
     const targets = model.targetValues;
     if (!targets) return this.drawGuide(model, options);
-    const visibleRows = Math.max(1, Math.floor((this.height - TOP - BOTTOM) / ROW_HEIGHT));
+    const visibleRows = Math.max(1, Math.floor((this.height - this.topInset - this.plotBottom) / this.rowHeight));
     this.tableOffset = Math.max(0, Math.min(this.tableOffset, model.rowCount - visibleRows));
     const count = Math.max(0, Math.min(visibleRows, model.rowCount - this.tableOffset, targets.length));
     const indices = new Int32Array(count);
@@ -1425,14 +1453,14 @@ export class CanvasVisualRenderer {
     for (let row = 0; row < count; row++) {
       const index = this.tableOffset + row;
       indices[row] = index;
-      const y = TOP + row * ROW_HEIGHT + 7;
+      const y = this.topInset + row * this.rowHeight + 7;
       const barWidth = (Math.max(0, model.values[index]) / max) * (plotWidth - 80);
-      const targetX = LEFT + (Math.max(0, targets[index]) / max) * (plotWidth - 80);
+      const targetX = this.plotLeft + (Math.max(0, targets[index]) / max) * (plotWidth - 80);
       ctx.fillStyle = options.fill;
       ctx.globalAlpha = 0.28;
-      ctx.fillRect(LEFT, y, plotWidth - 80, 14);
+      ctx.fillRect(this.plotLeft, y, plotWidth - 80, 14);
       ctx.globalAlpha = 1;
-      ctx.fillRect(LEFT, y, barWidth, 14);
+      ctx.fillRect(this.plotLeft, y, barWidth, 14);
       ctx.strokeStyle = options.foreground;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1444,18 +1472,18 @@ export class CanvasVisualRenderer {
       ctx.textAlign = "left";
       if (options.showCategoryLabels) ctx.fillText(String(model.category?.values[index] ?? ""), 4, y + 7);
       ctx.textAlign = "right";
-      if (options.dataLabels) ctx.fillText(options.formatValue(model.values[index]), this.width - RIGHT, y + 7);
+      if (options.dataLabels) ctx.fillText(options.formatValue(model.values[index]), this.width - this.plotRight, y + 7);
     }
     return {
       layout: {
         ...this.emptyLayout(),
         mode: "row",
         left: 0,
-        top: TOP,
+        top: this.topInset,
         plotW: this.width,
-        plotH: count * ROW_HEIGHT,
+        plotH: count * this.rowHeight,
         count,
-        slot: ROW_HEIGHT,
+        slot: this.rowHeight,
         index: indices,
         total: model.rowCount,
         reduced: count < model.rowCount,
@@ -1476,8 +1504,8 @@ export class CanvasVisualRenderer {
     const values = new Float64Array(count);
     for (let i = 0; i < count; i++) values[i] = model.values[indices[i]];
     const { min, max } = minMax(values, count);
-    const cx = LEFT + plotWidth / 2;
-    const cy = TOP + plotHeight / 2;
+    const cx = this.plotLeft + plotWidth / 2;
+    const cy = this.topInset + plotHeight / 2;
     const radius = Math.max(8, Math.min(plotWidth, plotHeight) * 0.42);
     const xPositions = new Float32Array(count);
     const yPositions = new Float32Array(count);
@@ -1497,7 +1525,7 @@ export class CanvasVisualRenderer {
       const r = (Math.max(0, value - min) / (max - min)) * radius;
       const x = cx + Math.cos(angle) * r;
       const y = cy + Math.sin(angle) * r;
-      xPositions[i] = x - LEFT;
+      xPositions[i] = x - this.plotLeft;
       yPositions[i] = y;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
@@ -1513,7 +1541,7 @@ export class CanvasVisualRenderer {
     for (let i = 0; i < count; i++) {
       ctx.fillStyle = options.fill;
       ctx.beginPath();
-      ctx.arc(xPositions[i] + LEFT, yPositions[i], options.markerSize, 0, Math.PI * 2);
+      ctx.arc(xPositions[i] + this.plotLeft, yPositions[i], options.markerSize, 0, Math.PI * 2);
       ctx.fill();
       if ((options.showCategoryLabels || options.dataLabels) && count <= 12) {
         const index = indices[i];
@@ -1526,7 +1554,7 @@ export class CanvasVisualRenderer {
         ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
         ctx.fillText(
           `${category}${category && value ? " " : ""}${value}`,
-          xPositions[i] + LEFT,
+          xPositions[i] + this.plotLeft,
           yPositions[i] - 10,
         );
       }
@@ -1535,8 +1563,8 @@ export class CanvasVisualRenderer {
       layout: {
         ...this.emptyLayout(),
         mode: "point",
-        left: LEFT,
-        top: TOP,
+        left: this.plotLeft,
+        top: this.topInset,
         plotW: plotWidth,
         plotH: plotHeight,
         count,
@@ -1595,14 +1623,14 @@ export class CanvasVisualRenderer {
       ctx.beginPath();
       for (let tick = 0; tick <= 4; tick++) {
         if (options.verticalGrid) {
-          const x = LEFT + (plotWidth * tick) / 4;
-          ctx.moveTo(x, TOP);
-          ctx.lineTo(x, TOP + plotHeight);
+          const x = this.plotLeft + (plotWidth * tick) / 4;
+          ctx.moveTo(x, this.topInset);
+          ctx.lineTo(x, this.topInset + plotHeight);
         }
         if (options.horizontalGrid) {
-          const y = TOP + (plotHeight * tick) / 4;
-          ctx.moveTo(LEFT, y);
-          ctx.lineTo(LEFT + plotWidth, y);
+          const y = this.topInset + (plotHeight * tick) / 4;
+          ctx.moveTo(this.plotLeft, y);
+          ctx.lineTo(this.plotLeft + plotWidth, y);
         }
       }
       ctx.stroke();
@@ -1610,12 +1638,13 @@ export class CanvasVisualRenderer {
     ctx.globalAlpha = 0.75;
     ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
     ctx.textAlign = horizontal ? "center" : "right";
-    if (options.showValueLabels) {
+    const compact = this.width < 250 || this.height < 130;
+    if (options.showValueLabels && !compact) {
       for (let tick = 0; tick <= 4; tick++) {
         const value = min + ((max - min) * tick) / 4;
         const text = options.formatValue(value);
-        if (horizontal) ctx.fillText(text, LEFT + (plotWidth * tick) / 4, this.height - 10);
-        else ctx.fillText(text, LEFT - 8, TOP + plotHeight - (plotHeight * tick) / 4);
+        if (horizontal) ctx.fillText(text, this.plotLeft + (plotWidth * tick) / 4, this.height - 10);
+        else ctx.fillText(text, this.plotLeft - 8, this.topInset + plotHeight - (plotHeight * tick) / 4);
       }
     }
     ctx.globalAlpha = 1;
@@ -1630,8 +1659,9 @@ export class CanvasVisualRenderer {
     horizontal: boolean,
   ): void {
     const ctx = this.ctx;
-    if (!options.showCategoryLabels || !model.category || slot < 14) return;
+    if (!options.showCategoryLabels || !model.category || slot < 14 || this.height < 90) return;
     const step = Math.max(1, Math.ceil(70 / slot));
+    const maxChars = Math.max(2, Math.min(10, Math.floor(slot / Math.max(1, options.fontSize * 0.58))));
     ctx.fillStyle = options.foreground;
     ctx.globalAlpha = 0.8;
     ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
@@ -1639,10 +1669,10 @@ export class CanvasVisualRenderer {
       const label = String(model.category.values[indices[i]] ?? "");
       if (horizontal) {
         ctx.textAlign = "right";
-        ctx.fillText(label.slice(0, 10), LEFT - 8, TOP + i * slot + slot / 2);
+        ctx.fillText(label.slice(0, maxChars), this.plotLeft - 8, this.topInset + i * slot + slot / 2);
       } else if (slot >= 22) {
         ctx.textAlign = "center";
-        ctx.fillText(label.slice(0, 10), LEFT + i * slot + slot / 2, this.height - 10);
+        ctx.fillText(label.slice(0, maxChars), this.plotLeft + i * slot + slot / 2, this.height - 10);
       }
     }
     ctx.globalAlpha = 1;
@@ -1657,18 +1687,18 @@ export class CanvasVisualRenderer {
     if (options.showGrid && (options.horizontalGrid || options.verticalGrid)) {
       for (let longitude = -150; longitude <= 150; longitude += 30) {
         if (!options.verticalGrid) break;
-        const x = LEFT + ((longitude + 180) / 360) * plotWidth;
+        const x = this.plotLeft + ((longitude + 180) / 360) * plotWidth;
         ctx.beginPath();
-        ctx.moveTo(x, TOP);
-        ctx.lineTo(x, TOP + plotHeight);
+        ctx.moveTo(x, this.topInset);
+        ctx.lineTo(x, this.topInset + plotHeight);
         ctx.stroke();
       }
       for (let latitude = -60; latitude <= 60; latitude += 30) {
         if (!options.horizontalGrid) break;
-        const y = TOP + ((90 - latitude) / 180) * plotHeight;
+        const y = this.topInset + ((90 - latitude) / 180) * plotHeight;
         ctx.beginPath();
-        ctx.moveTo(LEFT, y);
-        ctx.lineTo(LEFT + plotWidth, y);
+        ctx.moveTo(this.plotLeft, y);
+        ctx.lineTo(this.plotLeft + plotWidth, y);
         ctx.stroke();
       }
     }
@@ -1676,8 +1706,8 @@ export class CanvasVisualRenderer {
     for (const shape of LAND_SHAPES) {
       ctx.beginPath();
       shape.forEach(([longitude, latitude], i) => {
-        const x = LEFT + ((longitude + 180) / 360) * plotWidth;
-        const y = TOP + ((90 - latitude) / 180) * plotHeight;
+        const x = this.plotLeft + ((longitude + 180) / 360) * plotWidth;
+        const y = this.topInset + ((90 - latitude) / 180) * plotHeight;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
@@ -1703,8 +1733,8 @@ export class CanvasVisualRenderer {
     const ctx = this.ctx;
     if (options.gradient) {
       ctx.fillStyle = horizontal
-        ? ctx.createLinearGradient(LEFT, 0, this.width - RIGHT, 0)
-        : ctx.createLinearGradient(0, TOP, 0, this.height - BOTTOM);
+        ? ctx.createLinearGradient(this.plotLeft, 0, this.width - this.plotRight, 0)
+        : ctx.createLinearGradient(0, this.topInset, 0, this.height - this.plotBottom);
       const gradient = ctx.fillStyle as CanvasGradient;
       gradient.addColorStop(0, options.fill);
       gradient.addColorStop(1, options.gradientEnd);
@@ -1712,11 +1742,6 @@ export class CanvasVisualRenderer {
       ctx.fillStyle = options.fill;
     }
     ctx.strokeStyle = options.fill;
-    if (options.shadow) {
-      ctx.shadowColor = options.fill;
-      ctx.shadowBlur = 7;
-      ctx.shadowOffsetY = 2;
-    }
   }
 
   private addBarPath(x: number, y: number, width: number, height: number, radius: number): void {
@@ -1725,13 +1750,6 @@ export class CanvasVisualRenderer {
     } else {
       this.ctx.rect(x, y, width, height);
     }
-  }
-
-  private resetShadow(): void {
-    this.ctx.shadowColor = "transparent";
-    this.ctx.shadowBlur = 0;
-    this.ctx.shadowOffsetX = 0;
-    this.ctx.shadowOffsetY = 0;
   }
 
   private reduce(values: Float64Array, buckets: number): Reduced {
@@ -1755,11 +1773,11 @@ export class CanvasVisualRenderer {
   }
 
   private valueX(value: number, min: number, max: number, plotWidth: number): number {
-    return LEFT + ((value - min) / (max - min)) * plotWidth;
+    return this.plotLeft + ((value - min) / (max - min)) * plotWidth;
   }
 
   private valueY(value: number, min: number, max: number, plotHeight: number): number {
-    return TOP + ((max - value) / (max - min)) * plotHeight;
+    return this.topInset + ((max - value) / (max - min)) * plotHeight;
   }
 
   private colorMix(start: string, end: string, ratio: number): string {
@@ -1782,7 +1800,6 @@ export class CanvasVisualRenderer {
 
   private clear(background: string, transparent: boolean): void {
     this.ctx.globalAlpha = 1;
-    this.resetShadow();
     if (transparent) {
       this.ctx.clearRect(0, 0, this.width, this.height);
       return;
@@ -1798,16 +1815,16 @@ export class CanvasVisualRenderer {
     const alignment = options.titleAlignment === "center" || options.titleAlignment === "right"
       ? options.titleAlignment
       : "left";
-    const x = alignment === "center" ? this.width / 2 : alignment === "right" ? this.width - RIGHT : LEFT;
+    const x = alignment === "center" ? this.width / 2 : alignment === "right" ? this.width - this.plotRight : this.plotLeft;
     ctx.textAlign = alignment;
     if (options.showTitle && options.title.trim()) {
       ctx.font = `600 ${options.titleSize}px ${options.fontFamily}`;
-      ctx.fillText(options.title.trim(), x, 20, Math.max(1, this.width - LEFT - RIGHT));
+      ctx.fillText(options.title.trim(), x, 20, Math.max(1, this.width - this.plotLeft - this.plotRight));
     }
     if (options.showSubtitle && options.subtitle.trim()) {
       ctx.globalAlpha = 0.72;
       ctx.font = `${options.subtitleSize}px ${options.fontFamily}`;
-      ctx.fillText(options.subtitle.trim(), x, 43, Math.max(1, this.width - LEFT - RIGHT));
+      ctx.fillText(options.subtitle.trim(), x, 43, Math.max(1, this.width - this.plotLeft - this.plotRight));
     }
     ctx.globalAlpha = 1;
   }
@@ -1830,7 +1847,7 @@ export class CanvasVisualRenderer {
     ctx.textAlign = "left";
     ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
     for (let i = 0; i < options.debugLines.length; i++) {
-      ctx.fillText(options.debugLines[i], LEFT + 6, TOP + 12 + i * 14);
+      ctx.fillText(options.debugLines[i], this.plotLeft + 6, this.topInset + 12 + i * 14);
     }
     ctx.globalAlpha = 1;
   }
@@ -1838,10 +1855,10 @@ export class CanvasVisualRenderer {
   private emptyLayout(): CanvasVisualLayout {
     return {
       mode: "none",
-      left: LEFT,
-      top: TOP,
-      plotW: Math.max(1, this.width - LEFT - RIGHT),
-      plotH: Math.max(1, this.height - TOP - BOTTOM),
+      left: this.plotLeft,
+      top: this.topInset,
+      plotW: Math.max(1, this.width - this.plotLeft - this.plotRight),
+      plotH: Math.max(1, this.height - this.topInset - this.plotBottom),
       count: 0,
       slot: 1,
       index: new Int32Array(0),

@@ -1,8 +1,8 @@
 # OmniVisual BI Studio
 
 Visual personalizado do Power BI com seletor dentro do próprio visual e renderização
-em Canvas 2D. Escolha primeiro o tipo na barra do visual; ao lado, ele informa os
-campos necessários para preencher nos campos do Power BI.
+em Canvas 2D. O seletor aparece ao passar o mouse ou focar o visual; depois da
+escolha ele se recolhe e deixa a área do gráfico livre.
 
 ## Visuais disponíveis
 
@@ -20,17 +20,18 @@ hierárquicas simples, sem subtotais ou pivôs de várias medidas.
 
 ## Personalização
 
-No painel de formatação, configure título, subtítulo, alinhamento, tamanho do
-texto, rótulos, legenda, linhas de grade horizontais/verticais, borda e escala do
-medidor. Escolha entre 20 fontes comuns, cores do tema do relatório (mapeadas
-pelos nomes das categorias e medidas) ou cores personalizadas, fundo transparente,
-degradê, arredondamento, sombra e espessura
-de linha. A animação suave vem ativada por padrão, respeita
+O painel de formatação mostra opções relevantes ao tipo selecionado: títulos e
+texto, rótulos/eixos para gráficos, legenda para pizza e rosca, linhas para tabelas
+e escala para o medidor. O tamanho de texto aceita valor numérico exato em pixels;
+a fonte aceita o nome instalado no computador. Cores do tema do relatório são
+associadas aos nomes reais de categorias e medidas. Também é possível usar cores
+personalizadas, fundo transparente, degradê, cantos arredondados e espessura de
+linha. A animação suave vem ativada por padrão, respeita
 `prefers-reduced-motion` e pode ser desligada. Também é possível ocultar o seletor,
 as dicas de campos, as dicas de ferramenta e informações auxiliares para deixar o visual mais limpo.
 Sem dados, cada tipo mostra uma prévia ilustrativa sem valores. Tabela, matriz,
-ranking e bullet exibem somente as linhas visíveis; use a roda do mouse sobre o
-visual para navegar. Cliques em categorias suportadas fazem seleção para
+ranking e bullet adaptam altura das linhas e permitem rolagem; gráficos densos
+reduzem rótulos e pontos conforme o espaço disponível. Cliques em categorias suportadas fazem seleção para
 cross-filter do Power BI; colunas e linhas também exibem valores destacados
 quando outro visual faz cross-highlight.
 
