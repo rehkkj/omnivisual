@@ -6,8 +6,33 @@
       "kind": "Grouping"
     },
     {
+      "name": "subcategory",
+      "displayName": "Subcategoria (matriz)",
+      "kind": "Grouping"
+    },
+    {
       "name": "measure",
       "displayName": "Valor",
+      "kind": "Measure"
+    },
+    {
+      "name": "xMeasure",
+      "displayName": "Eixo X",
+      "kind": "Measure"
+    },
+    {
+      "name": "yMeasure",
+      "displayName": "Eixo Y",
+      "kind": "Measure"
+    },
+    {
+      "name": "latitude",
+      "displayName": "Latitude",
+      "kind": "Measure"
+    },
+    {
+      "name": "longitude",
+      "displayName": "Longitude",
       "kind": "Measure"
     }
   ],
@@ -19,6 +44,11 @@
             {
               "for": {
                 "in": "category"
+              }
+            },
+            {
+              "for": {
+                "in": "subcategory"
               }
             }
           ],
@@ -34,6 +64,26 @@
               "bind": {
                 "to": "measure"
               }
+            },
+            {
+              "bind": {
+                "to": "xMeasure"
+              }
+            },
+            {
+              "bind": {
+                "to": "yMeasure"
+              }
+            },
+            {
+              "bind": {
+                "to": "latitude"
+              }
+            },
+            {
+              "bind": {
+                "to": "longitude"
+              }
             }
           ]
         }
@@ -42,8 +92,14 @@
   ],
   "objects": {
     "general": {
-      "displayName": "Geral",
+      "displayName": "Visual",
       "properties": {
+        "chartType": {
+          "displayName": "Tipo de visual",
+          "type": {
+            "text": true
+          }
+        },
         "debug": {
           "displayName": "Modo debug",
           "type": {
@@ -52,17 +108,61 @@
         }
       }
     },
-    "barStyle": {
-      "displayName": "Barras",
+    "visualStyle": {
+      "displayName": "Aparência",
       "properties": {
         "fill": {
-          "displayName": "Cor",
+          "displayName": "Cor principal",
           "type": {
             "fill": {
               "solid": {
                 "color": true
               }
             }
+          }
+        },
+        "gradientEnd": {
+          "displayName": "Cor final do degradê",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "background": {
+          "displayName": "Fundo",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "gradient": {
+          "displayName": "Usar degradê",
+          "type": {
+            "bool": true
+          }
+        },
+        "animation": {
+          "displayName": "Animação suave",
+          "type": {
+            "bool": true
+          }
+        },
+        "fontFamily": {
+          "displayName": "Fonte",
+          "type": {
+            "text": true
+          }
+        },
+        "fontSize": {
+          "displayName": "Tamanho da fonte",
+          "type": {
+            "integer": true
           }
         }
       }
@@ -74,7 +174,12 @@
     },
     "roles": [
       "category",
-      "measure"
+      "subcategory",
+      "measure",
+      "xMeasure",
+      "yMeasure",
+      "latitude",
+      "longitude"
     ]
   },
   "privileges": []

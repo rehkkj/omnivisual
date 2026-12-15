@@ -1,10 +1,34 @@
 # OmniVisual BI Studio — Fase 1
 
-Visual personalizado do Power BI com arquitetura de alta performance.
-Fase 1 entrega: integração com o SDK, painel de formatação, motor de renderização
-(Canvas 2D + agendador por frame), redução de dados que preserva extremos,
-tooltips, seleção (cross-filter), menu de contexto e diagnóstico opcional.
-Gráfico incluído: barras verticais (valida toda a cadeia).
+Visual personalizado do Power BI com tipos selecionáveis e renderização em Canvas 2D.
+O seletor fica em **Formatar visual → Visual → Tipo de visual**. O canvas mostra,
+de forma resumida, os campos necessários; se algum estiver faltando, também indica
+o que arrastar para os campos do Power BI.
+
+## Visuais disponíveis
+
+| Visual | Campos necessários |
+| --- | --- |
+| Colunas, barras horizontais, linhas, áreas e mapa de calor | Categoria + Valor |
+| Dispersão | Eixo X + Eixo Y (medidas numéricas) |
+| Mapa de pontos | Latitude + Longitude numéricas sem resumir + Valor |
+| KPI | Valor (medida) |
+| Tabela | Categoria + Valor |
+| Matriz | Categoria + Valor; Subcategoria é opcional |
+
+O mapa desenha pontos por latitude/longitude sobre contornos simplificados; não
+usa ruas, tiles externos ou geocodificação. A matriz atual mostra linhas
+hierárquicas simples, sem subtotais ou pivôs de várias medidas.
+
+## Personalização
+
+No cartão **Aparência**, configure cor principal, degradê, fundo, fonte, tamanho
+da fonte e animação suave. A animação respeita `prefers-reduced-motion` e vem
+desativada por padrão. Tabela e matriz exibem apenas as linhas visíveis; use a
+roda do mouse sobre o visual para navegar.
+
+Os visuais compartilham Canvas 2D, agendamento por frame e redução de pontos para
+gráficos densos. Não carregamos dezenas de bibliotecas de gráficos no mesmo bundle.
 
 ## Gerar o visual sem instalar Node.js no computador
 
@@ -41,18 +65,18 @@ Visualizações → ⋯ → Obter mais visuais → Importar de um arquivo → es
 Arraste um campo para **Categoria** e uma medida para **Valor**.
 
 ## Estrutura
-- `capabilities.json` — papéis de dados, janela de 30.000 linhas, tooltips, objetos de formatação
+- `capabilities.json` — papéis de dados, janela de 30.000 linhas, tooltips e objetos de formatação
 - `src/visual.ts` — ciclo de vida (update/destroy), interação, orquestração
-- `src/settings.ts` — Formatting Model API
-- `src/data/DataModel.ts` — dataView → Float64Array (sem copiar categorias)
+- `src/settings.ts` — seletor de visual e Formatting Model API
+- `src/render/VisualCatalog.ts` — lista de visuais e campos exigidos
+- `src/render/CanvasVisualRenderer.ts` — desenho em Canvas 2D e tabela/matriz visível
+- `src/data/DataModel.ts` — DataView → Float64Array (sem copiar categorias)
 - `src/data/reduce.ts` — redução O(n) que mantém o maior valor absoluto de cada grupo
-- `src/render/BarRenderer.ts` — Canvas 2D, 2 fills no total, buffer só realocado em resize
 - `src/core/Scheduler.ts` — um render por frame, o último pedido vence, cancelável
 - `src/core/Diagnostics.ts` — métricas, zero overhead quando desligado
 
-## Limitações conhecidas da Fase 1
-- A seleção visual é local; ela não reflete seleções feitas em outros visuais (vem na fase de interatividade).
-- Sem cross-highlighting, drill, zoom/pan e busca ainda.
-- Teto de 100.000 linhas acumuladas via `fetchMoreData`.
-- Os benchmarks incluídos medem a redução de dados, não a renderização. Para medir
-  renderização/memória reais, ative **Modo debug** no painel de formatação e teste no Power BI Desktop.
+## Limitações atuais
+- Matriz, mapas, filtros avançados, drill-down, zoom/pan e cross-highlighting ainda não têm todos os recursos de um produto final.
+- O mapa de pontos precisa de latitude e longitude numéricas; não pesquisa locais por nome.
+- Os benchmarks medem a redução de dados, não a renderização completa. Para medir
+  renderização/memória reais, ative **Modo debug** no painel e teste no Power BI.

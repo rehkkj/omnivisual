@@ -4,7 +4,8 @@ import { FormattingSettingsService } from "powerbi-visuals-utils-formattingmodel
 import { valueFormatter } from "powerbi-visuals-utils-formattingutils";
 import { VisualSettings } from "./settings";
 import { buildModel, Model } from "./data/DataModel";
-import { BarRenderer, Layout } from "./render/BarRenderer";
+import { CanvasVisualLayout, CanvasVisualRenderer } from "./render/CanvasVisualRenderer";
+import { VisualType } from "./render/VisualCatalog";
 import { RenderScheduler } from "./core/Scheduler";
 import { Diagnostics } from "./core/Diagnostics";
 
@@ -21,7 +22,7 @@ export class Visual implements IVisual {
   private host: IVisualHost;
   private root: HTMLElement;
   private canvas: HTMLCanvasElement;
-  private renderer: BarRenderer;
+  private renderer: CanvasVisualRenderer;
   private sched = new RenderScheduler();
   private diag = new Diagnostics();
   private fmtService = new FormattingSettingsService();
@@ -31,7 +32,7 @@ export class Visual implements IVisual {
   private model: Model | null = null;
   private lastDataView: powerbi.DataView | undefined;
   private fmt: (n: number) => string = (n) => String(n);
-  private layout: Layout | null = null;
+  private layout: CanvasVisualLayout | null = null;
   private selected = new Set<number>();
   private width = 0; private height = 0;
   private fg = "#333"; private bg = "#fff";
@@ -39,6 +40,7 @@ export class Visual implements IVisual {
   private viewModeSkips = 0;
   private mouse: MouseEvent | null = null;
   private mouseRaf = 0;
+  private animationStart = 0;
 
   constructor(options: VisualConstructorOptions) {
     this.host = options.host;
@@ -48,21 +50,31 @@ export class Visual implements IVisual {
     this.canvas = document.createElement("canvas");
     this.root.appendChild(this.canvas);
     options.element.appendChild(this.root);
-    this.renderer = new BarRenderer(this.canvas);
+    this.renderer = new CanvasVisualRenderer(this.canvas);
 
     this.canvas.addEventListener("mousemove", this.onMove);
     this.canvas.addEventListener("mouseleave", this.onLeave);
     this.canvas.addEventListener("click", this.onClick);
     this.canvas.addEventListener("contextmenu", this.onContext);
+    this.canvas.addEventListener("wheel", this.onWheel, { passive: false });
   }
 
   public update(options: VisualUpdateOptions): void {
     const t0 = this.diag.now();
     const type = options.type;
     const dv = options.dataViews?.[0];
+    const previousVisualType = this.settings.general.chartType.value.value;
 
     this.settings = this.fmtService.populateFormattingSettingsModel(VisualSettings, dv);
     this.diag.enabled = this.settings.general.debug.value;
+    const formattingChanged =
+      (type & powerbi.VisualUpdateType.FormattingSubSelectionChange) !== 0 ||
+      (type & powerbi.VisualUpdateType.FormatModeChange) !== 0;
+    if (formattingChanged) this.animationStart = performance.now();
+    if (previousVisualType !== this.settings.general.chartType.value.value) {
+      this.animationStart = performance.now();
+      this.renderer.invalidate();
+    }
 
     // Mudança só de modo de exibição: nada a redesenhar.
     if ((type & ~powerbi.VisualUpdateType.ViewMode) === 0) {
@@ -85,6 +97,7 @@ export class Visual implements IVisual {
       this.model = buildModel(dv);
       this.diag.stats.transformMs = this.diag.enabled ? performance.now() - tt : 0;
       this.renderer.invalidate();
+      this.animationStart = performance.now();
       this.selected.clear();
       this.diag.stats.received = this.model?.rowCount ?? 0;
       this.fmt = this.makeFormatter(this.model?.format);
@@ -97,7 +110,7 @@ export class Visual implements IVisual {
 
     const pal = this.host.colorPalette;
     this.fg = pal.foreground?.value ?? "#333";
-    this.bg = pal.background?.value ?? "#fff";
+    this.bg = this.settings.visualStyle.background.value.value || pal.background?.value || "#fff";
 
     this.diag.stats.updates++;
     const requested = t0;
@@ -106,19 +119,26 @@ export class Visual implements IVisual {
 
   private paint(startedAt: number): void {
     const t = this.diag.now();
-    if (!this.model) {
-      this.renderer.clear(this.bg);
-      this.layout = null;
-      return;
-    }
-    const res = this.renderer.draw(this.model.values, {
-      fill: this.settings.barStyle.fill.value.value,
-      fg: this.fg,
-      bg: this.bg,
+    const type = this.settings.general.chartType.value.value as VisualType;
+    const animate = this.animationEnabled();
+    const progress = animate
+      ? Math.min(1, (performance.now() - this.animationStart) / 240)
+      : 1;
+    const res = this.renderer.draw(this.model, {
+      type,
+      fill: this.settings.visualStyle.fill.value.value,
+      gradientEnd: this.settings.visualStyle.gradientEnd.value.value,
+      gradient: this.settings.visualStyle.gradient.value,
+      background: this.bg,
+      animation: animate,
+      progress,
+      foreground: this.fg,
       selected: this.selected,
-      fmt: this.fmt,
-      labelOf: (i) => String(this.model!.category.values[i] ?? ""),
+      formatValue: this.fmt,
+      labelOf: (i) => String(this.model?.category?.values[i] ?? ""),
       debugLines: this.diag.enabled ? this.diag.lines() : null,
+      fontFamily: this.settings.visualStyle.fontFamily.value.value,
+      fontSize: this.settings.visualStyle.fontSize.value.value,
     });
     this.layout = res.layout;
     if (this.diag.enabled) {
@@ -129,6 +149,17 @@ export class Visual implements IVisual {
       this.diag.stats.skippedRenders = this.sched.coalesced + this.viewModeSkips;
       this.diag.sampleHeap();
     }
+    if (animate && progress < 1) {
+      this.sched.request(() => this.paint(startedAt));
+    }
+  }
+
+  private animationEnabled(): boolean {
+    const type = this.settings.general.chartType.value.value;
+    const supported = type === "column" || type === "bar" || type === "line" || type === "area";
+    return supported &&
+      this.settings.visualStyle.animation.value &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   private makeFormatter(format: string | undefined): (n: number) => string {
@@ -143,9 +174,27 @@ export class Visual implements IVisual {
     if (!L) return -1;
     const rect = this.canvas.getBoundingClientRect();
     const x = e.clientX - rect.left - L.left;
-    if (x < 0 || x >= L.plotW) return -1;
-    const pos = Math.min(L.count - 1, Math.floor(x / L.slot));
-    return pos;
+    const y = e.clientY - rect.top;
+    if (L.mode === "row") {
+      if (x < 0 || x >= L.plotW || y < L.top || y >= L.top + L.plotH) return -1;
+      return Math.min(L.count - 1, Math.floor((y - L.top) / L.slot));
+    }
+    if (L.mode === "point" && L.pointX && L.pointY) {
+      let nearest = -1;
+      let nearestDistance = 100;
+      for (let i = 0; i < L.count; i++) {
+        const dx = x - L.pointX[i];
+        const dy = y - L.pointY[i];
+        const distance = dx * dx + dy * dy;
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearest = i;
+        }
+      }
+      return nearest;
+    }
+    if (L.mode !== "category" || x < 0 || x >= L.plotW) return -1;
+    return Math.min(L.count - 1, Math.floor(x / L.slot));
   }
 
   /** Tooltip limitado a 1 cálculo por frame, sem redesenhar o canvas. */
@@ -160,15 +209,19 @@ export class Visual implements IVisual {
       const pos = this.hit(ev);
       if (pos < 0) { this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }); return; }
       const idx = L.index[pos];
-      const v = this.model.values[idx];
+      const currentType = this.settings.general.chartType.value.value;
+      const v = currentType === "scatter"
+        ? this.model.yValues?.[idx] ?? NaN
+        : this.model.values[idx];
       if (v !== v) { this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }); return; }
+      const category = String(this.model.category?.values[idx] ?? this.model.measureName);
       this.host.tooltipService.show({
         dataItems: [{
-          displayName: String(this.model.category.values[idx] ?? ""),
+          displayName: category,
           value: this.fmt(v),
           header: this.model.measureName,
         }],
-        identities: [this.idFor(idx)],
+        identities: this.model.category ? [this.idFor(idx)] : [],
         coordinates: [ev.clientX, ev.clientY],
         isTouchEvent: false,
       });
@@ -181,7 +234,8 @@ export class Visual implements IVisual {
 
   private idFor(idx: number): ISelectionId {
     // criado sob demanda: não gera um SelectionId por linha
-    return this.host.createSelectionIdBuilder().withCategory(this.model!.category, idx).createSelectionId();
+    if (!this.model?.category) throw new Error("Uma categoria é necessária para criar uma seleção.");
+    return this.host.createSelectionIdBuilder().withCategory(this.model.category, idx).createSelectionId();
   }
 
   private onClick = (e: MouseEvent): void => {
@@ -191,8 +245,9 @@ export class Visual implements IVisual {
     if (pos < 0) {
       this.selection.clear();
       this.selected.clear();
-    } else {
+    } else if (this.model.category) {
       const idx = L.index[pos];
+      if (idx === undefined) return;
       this.selection.select(this.idFor(idx), e.ctrlKey || e.metaKey);
       if (e.ctrlKey || e.metaKey) {
         if (!this.selected.delete(idx)) this.selected.add(idx);
@@ -205,12 +260,23 @@ export class Visual implements IVisual {
     this.sched.request(() => this.paint(this.diag.now()));
   };
 
+  private onWheel = (e: WheelEvent): void => {
+    if (this.settings.general.chartType.value.value !== "table" &&
+        this.settings.general.chartType.value.value !== "matrix") return;
+    if (!this.model || !this.layout || this.model.rowCount <= this.layout.count) return;
+    e.preventDefault();
+    this.renderer.scrollRows(e.deltaY > 0 ? 3 : -3, this.model.rowCount);
+    this.sched.request(() => this.paint(this.diag.now()));
+  };
+
   private onContext = (e: MouseEvent): void => {
     e.preventDefault();
     const L = this.layout;
     if (!L || !this.model) return;
     const pos = this.hit(e);
-    const sel = pos >= 0 ? this.idFor(L.index[pos]) : ({} as ISelectionId);
+    const sel = pos >= 0 && this.model.category
+      ? this.idFor(L.index[pos])
+      : ({} as ISelectionId);
     this.selection.showContextMenu(sel, { x: e.clientX, y: e.clientY });
   };
 
@@ -225,6 +291,7 @@ export class Visual implements IVisual {
     this.canvas.removeEventListener("mouseleave", this.onLeave);
     this.canvas.removeEventListener("click", this.onClick);
     this.canvas.removeEventListener("contextmenu", this.onContext);
+    this.canvas.removeEventListener("wheel", this.onWheel);
     this.host.tooltipService.hide({ immediately: true, isTouchEvent: false });
     this.renderer.invalidate();
     this.model = null;
