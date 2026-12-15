@@ -39,6 +39,7 @@ export class Visual implements IVisual {
   private selected = new Set<number>();
   private width = 0; private height = 0;
   private fg = "#333"; private bg = "#fff";
+  private paletteColors: string[] = [];
 
   private viewModeSkips = 0;
   private mouse: MouseEvent | null = null;
@@ -90,10 +91,23 @@ export class Visual implements IVisual {
     const previousVisualType = this.settings.general.chartType.value.value;
 
     this.settings = this.fmtService.populateFormattingSettingsModel(VisualSettings, dv);
+    this.toolbar.style.display = this.settings.display.showToolbar.value ? "" : "none";
+    this.visualHelp.hidden =
+      !this.settings.display.showFieldGuide.value || !this.settings.display.showInfo.value;
+    if (!this.settings.display.showTooltips.value) {
+      this.host.tooltipService.hide({ immediately: true, isTouchEvent: false });
+    }
     this.diag.enabled = this.settings.general.debug.value;
     const formattingChanged =
       (type & powerbi.VisualUpdateType.FormattingSubSelectionChange) !== 0 ||
       (type & powerbi.VisualUpdateType.FormatModeChange) !== 0;
+    const dataUpdate = (type & powerbi.VisualUpdateType.Data) !== 0;
+    const newDataView = dv !== undefined && dv !== this.lastDataView;
+    const dataChanged = dataUpdate || newDataView;
+    if (this.model && (dataChanged || formattingChanged) && this.animationEnabled()) {
+      this.renderer.startTransition();
+    }
+    if (dataChanged) this.host.tooltipService.hide({ immediately: true, isTouchEvent: false });
     if (formattingChanged) this.animationStart = performance.now();
     if (previousVisualType !== this.settings.general.chartType.value.value) {
       this.selectedType = getVisualOption(String(this.settings.general.chartType.value.value)).key;
@@ -111,7 +125,7 @@ export class Visual implements IVisual {
     }
 
     // Dados novos (ou primeira carga): refaz o modelo; demais casos reutilizam o cache.
-    if (dv !== this.lastDataView) {
+    if (dataChanged) {
       // Paginação: busca o restante dos dados até o teto, sem renderizar parcial.
       const seg = dv?.metadata?.segment;
       const rows = dv?.categorical?.categories?.[0]?.values?.length ?? 0;
@@ -137,8 +151,21 @@ export class Visual implements IVisual {
     this.renderer.resize(w, this.height, window.devicePixelRatio || 1);
 
     const pal = this.host.colorPalette;
-    this.fg = this.settings.visualStyle.textColor.value.value || pal.foreground?.value || "#333";
-    this.bg = this.settings.visualStyle.background.value.value || pal.background?.value || "#fff";
+    const useThemeColors = this.settings.visualStyle.useThemeColors.value;
+    this.paletteColors = Array.from({ length: 8 }, (_, index) =>
+      pal.getColor(`omnivisual-${index}`).value,
+    );
+    this.fg = useThemeColors
+      ? pal.foreground?.value || "#333"
+      : this.settings.visualStyle.textColor.value.value;
+    this.bg = useThemeColors
+      ? pal.background?.value || "#fff"
+      : this.settings.visualStyle.background.value.value;
+    this.root.style.setProperty("--omnivisual-foreground", this.fg);
+    this.root.style.setProperty(
+      "--omnivisual-background",
+      this.settings.visualStyle.transparentBackground.value ? "transparent" : this.bg,
+    );
 
     this.diag.stats.updates++;
     const requested = t0;
@@ -149,23 +176,53 @@ export class Visual implements IVisual {
     const t = this.diag.now();
     const type = this.selectedType;
     const animate = this.animationEnabled();
-    const progress = animate
-      ? Math.min(1, (performance.now() - this.animationStart) / 240)
+    const linearProgress = animate
+      ? Math.min(1, (performance.now() - this.animationStart) / 400)
       : 1;
+    const progress = 1 - Math.pow(1 - linearProgress, 3);
     const res = this.renderer.draw(this.model, {
       type,
-      fill: this.settings.visualStyle.fill.value.value,
-      gradientEnd: this.settings.visualStyle.gradientEnd.value.value,
+      fill: this.settings.visualStyle.useThemeColors.value
+        ? this.paletteColors[0] || this.settings.visualStyle.fill.value.value
+        : this.settings.visualStyle.fill.value.value,
+      gradientEnd: this.settings.visualStyle.useThemeColors.value
+        ? this.paletteColors[1] || this.settings.visualStyle.gradientEnd.value.value
+        : this.settings.visualStyle.gradientEnd.value.value,
       gradient: this.settings.visualStyle.gradient.value,
       background: this.bg,
+      transparentBackground: this.settings.visualStyle.transparentBackground.value,
       animation: animate,
       progress,
       foreground: this.fg,
-      borderColor: this.settings.visualStyle.borderColor.value.value,
+      paletteColors: this.paletteColors,
+      useThemeColors: this.settings.visualStyle.useThemeColors.value,
+      borderColor: this.settings.visualStyle.useThemeColors.value
+        ? this.fg
+        : this.settings.visualStyle.borderColor.value.value,
       borderWidth: Number(this.settings.visualStyle.borderWidth.value.value),
+      cornerRadius: Number(this.settings.visualStyle.cornerRadius.value.value),
+      lineWidth: Number(this.settings.visualStyle.lineWidth.value.value),
+      markerSize: Number(this.settings.visualStyle.markerSize.value.value),
+      shadow: this.settings.visualStyle.shadow.value,
       title: this.settings.display.title.value,
+      subtitle: this.settings.display.subtitle.value,
+      showTitle: this.settings.display.showTitle.value,
+      showSubtitle: this.settings.display.showSubtitle.value,
+      titleAlignment: String(this.settings.display.titleAlignment.value.value),
+      titleSize: Number(this.settings.display.titleSize.value.value),
+      subtitleSize: Number(this.settings.display.subtitleSize.value.value),
+      showFieldGuide: this.settings.display.showFieldGuide.value,
+      showInfo: this.settings.display.showInfo.value,
       dataLabels: this.settings.display.dataLabels.value,
+      showLegend: this.settings.display.showLegend.value,
       showGrid: this.settings.display.showGrid.value,
+      horizontalGrid: this.settings.display.horizontalGrid.value,
+      verticalGrid: this.settings.display.verticalGrid.value,
+      showCategoryLabels: this.settings.display.showCategoryLabels.value,
+      showValueLabels: this.settings.display.showValueLabels.value,
+      showMarkers: this.settings.display.showMarkers.value,
+      tableGrid: this.settings.display.tableGrid.value,
+      rowAlternation: this.settings.display.rowAlternation.value,
       showBorder: this.settings.display.showBorder.value,
       gaugeMin: this.settings.display.gaugeMin.value,
       gaugeMax: this.settings.display.gaugeMax.value,
@@ -191,10 +248,7 @@ export class Visual implements IVisual {
   }
 
   private animationEnabled(): boolean {
-    const type = this.selectedType;
-    const supported = type === "column" || type === "bar" || type === "line" || type === "area";
-    return supported &&
-      this.settings.visualStyle.animation.value &&
+    return this.settings.visualStyle.animation.value &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
@@ -211,6 +265,7 @@ export class Visual implements IVisual {
 
   private onVisualTypeChange = (): void => {
     const option = getVisualOption(this.visualSelect.value);
+    if (this.animationEnabled()) this.renderer.startTransition();
     this.selectedType = option.key;
     this.updateVisualHelp();
     this.animationStart = performance.now();
@@ -273,6 +328,10 @@ export class Visual implements IVisual {
 
   /** Tooltip limitado a 1 cálculo por frame, sem redesenhar o canvas. */
   private onMove = (e: MouseEvent): void => {
+    if (!this.settings.display.showTooltips.value) {
+      this.host.tooltipService.hide({ immediately: false, isTouchEvent: false });
+      return;
+    }
     this.mouse = e;
     if (this.mouseRaf) return;
     this.mouseRaf = requestAnimationFrame(() => {
@@ -289,12 +348,38 @@ export class Visual implements IVisual {
         : this.model.values[idx];
       if (v !== v) { this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }); return; }
       const category = String(this.model.category?.values[idx] ?? this.model.measureName);
-      this.host.tooltipService.show({
-        dataItems: [{
+      const dataItems = [{
           displayName: category,
           value: this.fmt(v),
-          header: this.model.measureName,
-        }],
+        }];
+      const highlighted = this.model.highlights?.[idx];
+      if (highlighted !== undefined && Number.isFinite(highlighted)) {
+        dataItems.push({ displayName: "Valor destacado", value: this.fmt(highlighted) });
+      }
+      if (currentType === "scatter") {
+        const x = this.model.xValues?.[idx];
+        const y = this.model.yValues?.[idx];
+        if (x !== undefined && Number.isFinite(x)) {
+          dataItems.push({ displayName: "Eixo X", value: this.fmt(x) });
+        }
+        if (y !== undefined && Number.isFinite(y)) {
+          dataItems.push({ displayName: "Eixo Y", value: this.fmt(y) });
+        }
+      }
+      const latitude = this.model.latitude?.[idx];
+      const longitude = this.model.longitude?.[idx];
+      if (latitude !== undefined && Number.isFinite(latitude)) {
+        dataItems.push({ displayName: "Latitude", value: this.fmt(latitude) });
+      }
+      if (longitude !== undefined && Number.isFinite(longitude)) {
+        dataItems.push({ displayName: "Longitude", value: this.fmt(longitude) });
+      }
+      const target = this.model.targetValues?.[idx];
+      if (target !== undefined && Number.isFinite(target)) {
+        dataItems.push({ displayName: "Meta", value: this.fmt(target) });
+      }
+      this.host.tooltipService.show({
+        dataItems,
         identities: this.model.category ? [this.idFor(idx)] : [],
         coordinates: [ev.clientX, ev.clientY],
         isTouchEvent: false,

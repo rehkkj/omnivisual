@@ -100,6 +100,7 @@
       }
     }
   ],
+  "supportsHighlight": true,
   "objects": {
     "general": {
       "displayName": "Visual",
@@ -121,10 +122,70 @@
     "display": {
       "displayName": "Exibição",
       "properties": {
+        "showToolbar": {
+          "displayName": "Mostrar seletor de visual",
+          "type": {
+            "bool": true
+          }
+        },
+        "showFieldGuide": {
+          "displayName": "Mostrar dicas de campos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showInfo": {
+          "displayName": "Mostrar informações auxiliares",
+          "type": {
+            "bool": true
+          }
+        },
+        "showTooltips": {
+          "displayName": "Mostrar dicas de ferramenta",
+          "type": {
+            "bool": true
+          }
+        },
+        "showTitle": {
+          "displayName": "Mostrar título",
+          "type": {
+            "bool": true
+          }
+        },
         "title": {
           "displayName": "Título",
           "type": {
             "text": true
+          }
+        },
+        "showSubtitle": {
+          "displayName": "Mostrar subtítulo",
+          "type": {
+            "bool": true
+          }
+        },
+        "subtitle": {
+          "displayName": "Subtítulo",
+          "type": {
+            "text": true
+          }
+        },
+        "titleAlignment": {
+          "displayName": "Alinhamento do título",
+          "type": {
+            "text": true
+          }
+        },
+        "titleSize": {
+          "displayName": "Tamanho do título",
+          "type": {
+            "integer": true
+          }
+        },
+        "subtitleSize": {
+          "displayName": "Tamanho do subtítulo",
+          "type": {
+            "integer": true
           }
         },
         "dataLabels": {
@@ -133,8 +194,56 @@
             "bool": true
           }
         },
+        "showLegend": {
+          "displayName": "Mostrar legenda",
+          "type": {
+            "bool": true
+          }
+        },
         "showGrid": {
           "displayName": "Linhas de grade",
+          "type": {
+            "bool": true
+          }
+        },
+        "horizontalGrid": {
+          "displayName": "Linhas horizontais",
+          "type": {
+            "bool": true
+          }
+        },
+        "verticalGrid": {
+          "displayName": "Linhas verticais",
+          "type": {
+            "bool": true
+          }
+        },
+        "showCategoryLabels": {
+          "displayName": "Rótulos das categorias",
+          "type": {
+            "bool": true
+          }
+        },
+        "showValueLabels": {
+          "displayName": "Rótulos dos eixos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showMarkers": {
+          "displayName": "Marcadores nas linhas",
+          "type": {
+            "bool": true
+          }
+        },
+        "tableGrid": {
+          "displayName": "Linhas da tabela",
+          "type": {
+            "bool": true
+          }
+        },
+        "rowAlternation": {
+          "displayName": "Alternar fundo das linhas",
           "type": {
             "bool": true
           }
@@ -162,6 +271,18 @@
     "visualStyle": {
       "displayName": "Aparência",
       "properties": {
+        "useThemeColors": {
+          "displayName": "Usar cores do tema do Power BI",
+          "type": {
+            "bool": true
+          }
+        },
+        "transparentBackground": {
+          "displayName": "Fundo transparente",
+          "type": {
+            "bool": true
+          }
+        },
         "fill": {
           "displayName": "Cor principal",
           "type": {
@@ -216,6 +337,30 @@
           "displayName": "Espessura da borda",
           "type": {
             "integer": true
+          }
+        },
+        "cornerRadius": {
+          "displayName": "Arredondamento das barras",
+          "type": {
+            "integer": true
+          }
+        },
+        "lineWidth": {
+          "displayName": "Espessura das linhas",
+          "type": {
+            "integer": true
+          }
+        },
+        "markerSize": {
+          "displayName": "Tamanho dos marcadores",
+          "type": {
+            "integer": true
+          }
+        },
+        "shadow": {
+          "displayName": "Sombra suave",
+          "type": {
+            "bool": true
           }
         },
         "gradient": {

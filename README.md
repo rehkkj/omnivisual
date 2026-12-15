@@ -7,8 +7,8 @@ campos necessários para preencher nos campos do Power BI.
 ## Visuais disponíveis
 
 Colunas, barras horizontais, linhas, áreas, mapa de calor, dispersão, mapa de
-pontos, KPI, tabela, matriz, lollipop, funil, cascata (waterfall), Pareto, rosca,
-treemap, medidor (gauge), bullet com meta, radar e ranking.
+pontos, KPI, tabela, matriz, funil, cascata (waterfall), Pareto, pizza, rosca,
+histograma, treemap, medidor (gauge), bullet com meta, radar e ranking.
 
 Campos: categoria e valor na maioria dos visuais; dispersão usa medidas nos eixos
 X e Y; mapa usa latitude/longitude numéricas (defina **Não resumir**) e valor;
@@ -20,12 +20,18 @@ hierárquicas simples, sem subtotais ou pivôs de várias medidas.
 
 ## Personalização
 
-No painel de formatação, configure título, rótulos, grade, borda e escala do
-medidor; cor principal e do texto, degradê, fundo, fonte, tamanho, cor/espessura
-da borda e animação. A animação respeita `prefers-reduced-motion` e vem desativada
-por padrão. Tabela, matriz, ranking e bullet exibem somente as linhas visíveis;
-use a roda do mouse sobre o visual para navegar. Cliques em categorias suportadas
-fazem seleção para cross-filter do Power BI.
+No painel de formatação, configure título, subtítulo, alinhamento, tamanho do
+texto, rótulos, legenda, linhas de grade horizontais/verticais, borda e escala do
+medidor. Escolha entre 20 fontes comuns, cores do tema do Power BI ou cores
+personalizadas, fundo transparente, degradê, arredondamento, sombra e espessura
+de linha. A animação suave vem ativada por padrão, respeita
+`prefers-reduced-motion` e pode ser desligada. Também é possível ocultar o seletor,
+as dicas de campos, as dicas de ferramenta e informações auxiliares para deixar o visual mais limpo.
+Sem dados, cada tipo mostra uma prévia ilustrativa sem valores. Tabela, matriz,
+ranking e bullet exibem somente as linhas visíveis; use a roda do mouse sobre o
+visual para navegar. Cliques em categorias suportadas fazem seleção para
+cross-filter do Power BI; colunas e linhas também exibem valores destacados
+quando outro visual faz cross-highlight.
 
 Os visuais compartilham Canvas 2D, agendamento por frame e redução de pontos para
 gráficos densos. Não executamos Python ou scripts arbitrários inseridos em
@@ -72,12 +78,15 @@ Arraste um campo para **Categoria** e uma medida para **Valor**.
 - `src/render/VisualCatalog.ts` — lista de visuais e campos exigidos
 - `src/render/CanvasVisualRenderer.ts` — desenho em Canvas 2D e tabela/matriz visível
 - `src/data/DataModel.ts` — DataView → Float64Array (sem copiar categorias)
+- `src/data/histogram.ts` — cálculo de classes para o histograma
 - `src/data/reduce.ts` — redução O(n) que mantém o maior valor absoluto de cada grupo
 - `src/core/Scheduler.ts` — um render por frame, o último pedido vence, cancelável
 - `src/core/Diagnostics.ts` — métricas, zero overhead quando desligado
 
 ## Limitações atuais
-- Matriz, mapas, filtros avançados, drill-down, zoom/pan e cross-highlighting ainda não têm todos os recursos de um produto final.
+- Matriz, mapas, filtros avançados, drill-down e zoom/pan ainda não têm todos os recursos de um produto final.
 - O mapa de pontos precisa de latitude e longitude numéricas; não pesquisa locais por nome.
-- Os benchmarks medem a redução de dados, não a renderização completa. Para medir
+- As fontes dependem das fontes instaladas no computador; quando uma não estiver
+  disponível, o sistema usa a fonte genérica de fallback. Os benchmarks medem a
+  redução de dados, não a renderização completa. Para medir
   renderização/memória reais, ative **Modo debug** no painel e teste no Power BI.

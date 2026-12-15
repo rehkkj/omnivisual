@@ -7,6 +7,7 @@ export interface Model {
   category: DataViewCategoryColumn | null;
   subcategory: DataViewCategoryColumn | null;
   values: Float64Array;
+  highlights: Float64Array | null;
   measureName: string;
   format: string | undefined;
   xValues: Float64Array | null;
@@ -42,6 +43,15 @@ function toNumbers(column: DataViewValueColumn | null): Float64Array | null {
   return result;
 }
 
+function toNumbersFromValues(values: powerbi.PrimitiveValue[] | undefined): Float64Array | null {
+  if (!values) return null;
+  const result = new Float64Array(values.length);
+  for (let i = 0; i < values.length; i++) {
+    result[i] = typeof values[i] === "number" ? values[i] : NaN;
+  }
+  return result;
+}
+
 /** Converte o dataView categórico em Float64Array (nulo -> NaN). Categorias não são copiadas. */
 export function buildModel(dv: DataView | undefined): Model | null {
   const categorical = dv?.categorical;
@@ -65,6 +75,7 @@ export function buildModel(dv: DataView | undefined): Model | null {
     category,
     subcategory,
     values: outputValues,
+    highlights: toNumbersFromValues(valueColumn.highlights),
     measureName: String(valueColumn.source.displayName ?? ""),
     format: valueColumn.source.format,
     xValues,
