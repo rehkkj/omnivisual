@@ -34,6 +34,11 @@
       "name": "longitude",
       "displayName": "Longitude",
       "kind": "Measure"
+    },
+    {
+      "name": "target",
+      "displayName": "Meta",
+      "kind": "Measure"
     }
   ],
   "dataViewMappings": [
@@ -84,6 +89,11 @@
               "bind": {
                 "to": "longitude"
               }
+            },
+            {
+              "bind": {
+                "to": "target"
+              }
             }
           ]
         }
@@ -104,6 +114,47 @@
           "displayName": "Modo debug",
           "type": {
             "bool": true
+          }
+        }
+      }
+    },
+    "display": {
+      "displayName": "Exibição",
+      "properties": {
+        "title": {
+          "displayName": "Título",
+          "type": {
+            "text": true
+          }
+        },
+        "dataLabels": {
+          "displayName": "Rótulos de dados",
+          "type": {
+            "bool": true
+          }
+        },
+        "showGrid": {
+          "displayName": "Linhas de grade",
+          "type": {
+            "bool": true
+          }
+        },
+        "showBorder": {
+          "displayName": "Borda",
+          "type": {
+            "bool": true
+          }
+        },
+        "gaugeMin": {
+          "displayName": "Mínimo do medidor",
+          "type": {
+            "numeric": true
+          }
+        },
+        "gaugeMax": {
+          "displayName": "Máximo do medidor",
+          "type": {
+            "numeric": true
           }
         }
       }
@@ -139,6 +190,32 @@
                 "color": true
               }
             }
+          }
+        },
+        "textColor": {
+          "displayName": "Cor do texto",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "borderColor": {
+          "displayName": "Cor da borda",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "borderWidth": {
+          "displayName": "Espessura da borda",
+          "type": {
+            "integer": true
           }
         },
         "gradient": {
@@ -179,7 +256,8 @@
       "xMeasure",
       "yMeasure",
       "latitude",
-      "longitude"
+      "longitude",
+      "target"
     ]
   },
   "privileges": []

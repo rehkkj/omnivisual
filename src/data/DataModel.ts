@@ -13,6 +13,7 @@ export interface Model {
   yValues: Float64Array | null;
   latitude: Float64Array | null;
   longitude: Float64Array | null;
+  targetValues: Float64Array | null;
   rowCount: number;
 }
 
@@ -70,6 +71,7 @@ export function buildModel(dv: DataView | undefined): Model | null {
     yValues,
     latitude: toNumbers(findValueColumn(valueColumns, "latitude")),
     longitude: toNumbers(findValueColumn(valueColumns, "longitude")),
+    targetValues: toNumbers(findValueColumn(valueColumns, "target")),
     rowCount: outputValues.length,
   };
 }

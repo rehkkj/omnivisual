@@ -8,7 +8,17 @@ export type VisualType =
   | "map"
   | "kpi"
   | "table"
-  | "matrix";
+  | "matrix"
+  | "lollipop"
+  | "funnel"
+  | "waterfall"
+  | "pareto"
+  | "donut"
+  | "treemap"
+  | "gauge"
+  | "bullet"
+  | "radar"
+  | "ranking";
 
 export interface VisualOption {
   key: VisualType;
@@ -27,6 +37,16 @@ export const VISUAL_OPTIONS: VisualOption[] = [
   { key: "kpi", label: "Indicador KPI", fields: "Valor (meta opcional no futuro)" },
   { key: "table", label: "Tabela", fields: "Categoria + Valor" },
   { key: "matrix", label: "Matriz", fields: "Categoria + Subcategoria opcional + Valor" },
+  { key: "lollipop", label: "Lollipop", fields: "Categoria + Valor" },
+  { key: "funnel", label: "Funil", fields: "Etapa (Categoria) + Valor positivo" },
+  { key: "waterfall", label: "Cascata (Waterfall)", fields: "Etapa (Categoria) + Variação" },
+  { key: "pareto", label: "Pareto", fields: "Categoria + Valor positivo" },
+  { key: "donut", label: "Rosca", fields: "Categoria + Valor positivo" },
+  { key: "treemap", label: "Treemap", fields: "Categoria + Valor positivo" },
+  { key: "gauge", label: "Medidor (Gauge)", fields: "Valor + escala configurável" },
+  { key: "bullet", label: "Bullet com meta", fields: "Categoria + Valor + Meta" },
+  { key: "radar", label: "Radar", fields: "Categoria + Valor (até 20 categorias)" },
+  { key: "ranking", label: "Ranking", fields: "Categoria + Valor" },
 ];
 
 export function getVisualOption(type: string): VisualOption {

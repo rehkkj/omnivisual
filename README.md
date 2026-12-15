@@ -1,20 +1,18 @@
-# OmniVisual BI Studio — Fase 1
+# OmniVisual BI Studio
 
-Visual personalizado do Power BI com tipos selecionáveis e renderização em Canvas 2D.
-O seletor fica em **Formatar visual → Visual → Tipo de visual**. O canvas mostra,
-de forma resumida, os campos necessários; se algum estiver faltando, também indica
-o que arrastar para os campos do Power BI.
+Visual personalizado do Power BI com seletor dentro do próprio visual e renderização
+em Canvas 2D. Escolha primeiro o tipo na barra do visual; ao lado, ele informa os
+campos necessários para preencher nos campos do Power BI.
 
 ## Visuais disponíveis
 
-| Visual | Campos necessários |
-| --- | --- |
-| Colunas, barras horizontais, linhas, áreas e mapa de calor | Categoria + Valor |
-| Dispersão | Eixo X + Eixo Y (medidas numéricas) |
-| Mapa de pontos | Latitude + Longitude numéricas sem resumir + Valor |
-| KPI | Valor (medida) |
-| Tabela | Categoria + Valor |
-| Matriz | Categoria + Valor; Subcategoria é opcional |
+Colunas, barras horizontais, linhas, áreas, mapa de calor, dispersão, mapa de
+pontos, KPI, tabela, matriz, lollipop, funil, cascata (waterfall), Pareto, rosca,
+treemap, medidor (gauge), bullet com meta, radar e ranking.
+
+Campos: categoria e valor na maioria dos visuais; dispersão usa medidas nos eixos
+X e Y; mapa usa latitude/longitude numéricas (defina **Não resumir**) e valor;
+bullet usa valor e meta; gauge usa valor e escala configurável.
 
 O mapa desenha pontos por latitude/longitude sobre contornos simplificados; não
 usa ruas, tiles externos ou geocodificação. A matriz atual mostra linhas
@@ -22,13 +20,16 @@ hierárquicas simples, sem subtotais ou pivôs de várias medidas.
 
 ## Personalização
 
-No cartão **Aparência**, configure cor principal, degradê, fundo, fonte, tamanho
-da fonte e animação suave. A animação respeita `prefers-reduced-motion` e vem
-desativada por padrão. Tabela e matriz exibem apenas as linhas visíveis; use a
-roda do mouse sobre o visual para navegar.
+No painel de formatação, configure título, rótulos, grade, borda e escala do
+medidor; cor principal e do texto, degradê, fundo, fonte, tamanho, cor/espessura
+da borda e animação. A animação respeita `prefers-reduced-motion` e vem desativada
+por padrão. Tabela, matriz, ranking e bullet exibem somente as linhas visíveis;
+use a roda do mouse sobre o visual para navegar. Cliques em categorias suportadas
+fazem seleção para cross-filter do Power BI.
 
 Os visuais compartilham Canvas 2D, agendamento por frame e redução de pontos para
-gráficos densos. Não carregamos dezenas de bibliotecas de gráficos no mesmo bundle.
+gráficos densos. Não executamos Python ou scripts arbitrários inseridos em
+relatórios; isso não é suportado com segurança pelo sandbox de um visual do Power BI.
 
 ## Gerar o visual sem instalar Node.js no computador
 

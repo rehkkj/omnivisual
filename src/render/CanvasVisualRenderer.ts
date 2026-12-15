@@ -10,6 +10,14 @@ export interface CanvasVisualOptions {
   gradient: boolean;
   background: string;
   foreground: string;
+  borderColor: string;
+  borderWidth: number;
+  title: string;
+  dataLabels: boolean;
+  showGrid: boolean;
+  showBorder: boolean;
+  gaugeMin: number;
+  gaugeMax: number;
   selected: ReadonlySet<number>;
   formatValue: (value: number) => string;
   labelOf: (index: number) => string;
@@ -21,9 +29,15 @@ export interface CanvasVisualOptions {
 }
 
 export interface CanvasVisualLayout extends Layout {
-  mode: "category" | "row" | "point" | "none";
+  mode: "category" | "row" | "point" | "sector" | "none";
   pointX?: Float32Array;
   pointY?: Float32Array;
+  sectorStart?: Float32Array;
+  sectorEnd?: Float32Array;
+  centerX?: number;
+  centerY?: number;
+  innerRadius?: number;
+  outerRadius?: number;
 }
 
 const LEFT = 54;
@@ -49,6 +63,8 @@ export class CanvasVisualRenderer {
   private reducedBuckets = -1;
   private reduced: Reduced | null = null;
   private tableOffset = 0;
+  private rankingSource: Float64Array | null = null;
+  private rankingIndices: Int32Array | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {
     const context = canvas.getContext("2d", { alpha: false });
@@ -73,6 +89,8 @@ export class CanvasVisualRenderer {
     this.reducedSource = null;
     this.reduced = null;
     this.tableOffset = 0;
+    this.rankingSource = null;
+    this.rankingIndices = null;
   }
 
   scrollRows(delta: number, totalRows: number): void {
@@ -93,6 +111,9 @@ export class CanvasVisualRenderer {
       const plotWidth = Math.max(1, this.width - LEFT - RIGHT);
       const plotHeight = Math.max(1, this.height - TOP - BOTTOM);
       switch (options.type) {
+        case "column":
+          result = this.drawBars(model, options, plotWidth, plotHeight, false);
+          break;
         case "bar":
           result = this.drawBars(model, options, plotWidth, plotHeight, true);
           break;
@@ -114,15 +135,44 @@ export class CanvasVisualRenderer {
         case "kpi":
           result = this.drawKpi(model, options);
           break;
+        case "gauge":
+          result = this.drawGauge(model, options);
+          break;
+        case "lollipop":
+          result = this.drawLollipop(model, options, plotWidth, plotHeight);
+          break;
+        case "funnel":
+          result = this.drawFunnel(model, options, plotWidth, plotHeight);
+          break;
+        case "waterfall":
+          result = this.drawWaterfall(model, options, plotWidth, plotHeight);
+          break;
+        case "pareto":
+          result = this.drawPareto(model, options, plotWidth, plotHeight);
+          break;
+        case "donut":
+          result = this.drawDonut(model, options);
+          break;
+        case "treemap":
+          result = this.drawTreemap(model, options, plotWidth, plotHeight);
+          break;
+        case "bullet":
+          result = this.drawBullet(model, options, plotWidth);
+          break;
+        case "radar":
+          result = this.drawRadar(model, options, plotWidth, plotHeight);
+          break;
         case "table":
         case "matrix":
+        case "ranking":
           result = this.drawTable(model, options);
           break;
         default:
-          result = this.drawBars(model, options, plotWidth, plotHeight, false);
+          result = this.drawGuide(model, options);
       }
-      this.drawHint(options);
     }
+    this.drawTitle(options);
+    this.drawBorder(options);
     this.drawDebug(options);
     return result;
   }
@@ -130,7 +180,8 @@ export class CanvasVisualRenderer {
   private hasRequiredFields(model: Model, type: VisualType): boolean {
     if (type === "scatter") return Boolean(model.xValues && model.yValues);
     if (type === "map") return Boolean(model.latitude && model.longitude);
-    if (type === "kpi") return true;
+    if (type === "bullet") return Boolean(model.category && model.targetValues);
+    if (type === "kpi" || type === "gauge") return true;
     return Boolean(model.category);
   }
 
@@ -147,6 +198,8 @@ export class CanvasVisualRenderer {
         ? "Arraste uma medida para Eixo X e outra para Eixo Y."
         : options.type === "map" && model && (!model.latitude || !model.longitude)
           ? "Arraste Latitude e Longitude numéricas e defina Não resumir."
+          : options.type === "bullet" && model && !model.targetValues
+            ? "Arraste uma medida de meta para o campo Meta."
           : model && !model.category && options.type !== "kpi"
             ? "Adicione uma Categoria para exibir este visual."
             : "Adicione os campos indicados no painel de Dados.";
@@ -162,17 +215,6 @@ export class CanvasVisualRenderer {
     ctx.fillText(missing, this.width / 2, this.height / 2 + 26);
     ctx.globalAlpha = 1;
     return { layout: this.emptyLayout(), drawn: 0 };
-  }
-
-  private drawHint(options: CanvasVisualOptions): void {
-    const ctx = this.ctx;
-    const option = getVisualOption(options.type);
-    ctx.fillStyle = options.foreground;
-    ctx.globalAlpha = 0.62;
-    ctx.textAlign = "left";
-    ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
-    ctx.fillText(`${option.label} • Campos: ${option.fields}`, LEFT, 12);
-    ctx.globalAlpha = 1;
   }
 
   private drawBars(
@@ -208,6 +250,18 @@ export class CanvasVisualRenderer {
     }
     ctx.fill();
     ctx.globalAlpha = 1;
+    if (options.dataLabels && reduced.count <= 40) {
+      ctx.fillStyle = options.foreground;
+      ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
+      ctx.textAlign = horizontal ? "left" : "center";
+      for (let i = 0; i < reduced.count; i++) {
+        const value = reduced.values[i];
+        if (!Number.isFinite(value)) continue;
+        const x = horizontal ? this.valueX(value, min, max, plotWidth) : LEFT + i * slot + slot / 2;
+        const y = horizontal ? TOP + i * slot + slot / 2 : this.valueY(value, min, max, plotHeight);
+        ctx.fillText(options.formatValue(value), horizontal ? x + 5 : x, horizontal ? y : y - 8);
+      }
+    }
     this.drawCategoryLabels(model, options, reduced.index, reduced.count, slot, horizontal);
     return {
       layout: {
@@ -259,6 +313,17 @@ export class CanvasVisualRenderer {
     }
     ctx.globalAlpha = 1;
     ctx.stroke();
+    if (options.dataLabels && reduced.count <= 25) {
+      ctx.fillStyle = options.foreground;
+      ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
+      ctx.textAlign = "center";
+      for (let i = 0; i < count; i++) {
+        const value = reduced.values[i];
+        if (!Number.isFinite(value)) continue;
+        const x = LEFT + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
+        ctx.fillText(options.formatValue(value), x, this.valueY(value, min, max, plotHeight) - 8);
+      }
+    }
     this.drawCategoryLabels(model, options, reduced.index, reduced.count, plotWidth / reduced.count, false);
     return {
       layout: {
@@ -454,6 +519,7 @@ export class CanvasVisualRenderer {
     this.tableOffset = Math.max(0, Math.min(this.tableOffset, model.rowCount - visibleRows));
     const count = Math.max(0, Math.min(visibleRows, model.rowCount - this.tableOffset));
     const indices = new Int32Array(count);
+    const ranking = options.type === "ranking" ? this.getRankingIndices(model.values) : null;
     ctx.fillStyle = options.fill;
     ctx.globalAlpha = 0.14;
     ctx.fillRect(LEFT, TOP, this.width - LEFT - RIGHT, ROW_HEIGHT);
@@ -467,7 +533,8 @@ export class CanvasVisualRenderer {
     ctx.font = `${options.fontSize}px ${options.fontFamily}`;
 
     for (let row = 0; row < count; row++) {
-      const index = this.tableOffset + row;
+      const position = this.tableOffset + row;
+      const index = ranking ? ranking[position] : position;
       indices[row] = index;
       const y = TOP + (row + 1) * ROW_HEIGHT;
       if (options.selected.has(index) || row % 2 === 1) {
@@ -518,6 +585,554 @@ export class CanvasVisualRenderer {
     };
   }
 
+  private drawLollipop(
+    model: Model,
+    options: CanvasVisualOptions,
+    plotWidth: number,
+    plotHeight: number,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    const reduced = this.reduce(model.values, Math.max(1, Math.floor(plotWidth / 4)));
+    const { min, max } = minMax(reduced.values, reduced.count);
+    const slot = plotWidth / reduced.count;
+    const base = this.valueY(0, min, max, plotHeight);
+    const ctx = this.ctx;
+    this.drawGrid(options, min, max, plotWidth, plotHeight, false);
+    ctx.strokeStyle = options.fill;
+    ctx.fillStyle = options.fill;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < reduced.count; i++) {
+      const value = reduced.values[i];
+      if (!Number.isFinite(value)) continue;
+      const x = LEFT + i * slot + slot / 2;
+      ctx.moveTo(x, base);
+      ctx.lineTo(x, this.valueY(value, min, max, plotHeight));
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i < reduced.count; i++) {
+      const value = reduced.values[i];
+      if (!Number.isFinite(value)) continue;
+      const x = LEFT + i * slot + slot / 2;
+      const y = this.valueY(value, min, max, plotHeight);
+      ctx.moveTo(x + 4, y);
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    this.drawCategoryLabels(model, options, reduced.index, reduced.count, slot, false);
+    return {
+      layout: {
+        ...this.emptyLayout(),
+        mode: "category",
+        left: LEFT,
+        top: TOP,
+        plotW: plotWidth,
+        plotH: plotHeight,
+        count: reduced.count,
+        slot,
+        index: reduced.index,
+        total: model.rowCount,
+        reduced: reduced.reduced,
+      },
+      drawn: reduced.count,
+    };
+  }
+
+  private drawFunnel(
+    model: Model,
+    options: CanvasVisualOptions,
+    plotWidth: number,
+    plotHeight: number,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    const rowHeight = Math.max(18, Math.min(32, plotHeight / Math.max(1, model.rowCount)));
+    const count = Math.max(1, Math.min(model.rowCount, Math.floor(plotHeight / rowHeight)));
+    const indices = this.sampleIndices(model.rowCount, count);
+    let max = 0;
+    for (let i = 0; i < model.rowCount; i++) {
+      if (Number.isFinite(model.values[i]) && model.values[i] > max) max = model.values[i];
+    }
+    if (max <= 0) return this.drawGuide(model, options);
+    const ctx = this.ctx;
+    ctx.textAlign = "center";
+    ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
+    for (let row = 0; row < count; row++) {
+      const index = indices[row];
+      const value = model.values[index];
+      if (!Number.isFinite(value) || value <= 0) continue;
+      const width = Math.max(2, (plotWidth * value) / max);
+      const x = LEFT + (plotWidth - width) / 2;
+      const y = TOP + row * rowHeight;
+      ctx.fillStyle = options.fill;
+      ctx.globalAlpha = 0.9 - (row / Math.max(1, count)) * 0.3;
+      ctx.fillRect(x, y, width, Math.max(2, rowHeight - 3));
+      ctx.globalAlpha = 1;
+      if (rowHeight >= 23) {
+        ctx.fillStyle = options.foreground;
+        const label = String(model.category?.values[index] ?? "");
+        ctx.fillText(`${label.slice(0, 18)}  ${options.formatValue(value)}`, this.width / 2, y + rowHeight / 2);
+      }
+    }
+    return {
+      layout: {
+        ...this.emptyLayout(),
+        mode: "row",
+        left: LEFT,
+        top: TOP,
+        plotW: plotWidth,
+        plotH: count * rowHeight,
+        count,
+        slot: rowHeight,
+        index: indices,
+        total: model.rowCount,
+        reduced: count < model.rowCount,
+      },
+      drawn: count,
+    };
+  }
+
+  private drawWaterfall(
+    model: Model,
+    options: CanvasVisualOptions,
+    plotWidth: number,
+    plotHeight: number,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    const count = Math.min(model.rowCount, Math.max(1, Math.floor(plotWidth / 5)), 600);
+    const indices = new Int32Array(count);
+    const cumulative = new Float64Array(count);
+    let running = 0;
+    for (let i = 0; i < count; i++) {
+      indices[i] = i;
+      const delta = Number.isFinite(model.values[i]) ? model.values[i] : 0;
+      running += delta;
+      cumulative[i] = running;
+    }
+    const { min, max } = minMax(cumulative, count);
+    const slot = plotWidth / count;
+    const barWidth = Math.max(1, slot * 0.72);
+    const ctx = this.ctx;
+    this.drawGrid(options, min, max, plotWidth, plotHeight, false);
+    for (let i = 0; i < count; i++) {
+      const delta = Number.isFinite(model.values[i]) ? model.values[i] : 0;
+      const previous = i === 0 ? 0 : cumulative[i - 1];
+      const y1 = this.valueY(previous, min, max, plotHeight);
+      const y2 = this.valueY(cumulative[i], min, max, plotHeight);
+      const x = LEFT + i * slot + (slot - barWidth) / 2;
+      ctx.fillStyle = delta < 0 ? options.gradientEnd : options.fill;
+      ctx.fillRect(x, Math.min(y1, y2), barWidth, Math.max(1, Math.abs(y2 - y1)));
+    }
+    if (count < model.rowCount) {
+      ctx.fillStyle = options.foreground;
+      ctx.textAlign = "right";
+      ctx.globalAlpha = 0.7;
+      ctx.fillText(`${count} de ${model.rowCount} etapas exibidas`, this.width - RIGHT, this.height - 10);
+      ctx.globalAlpha = 1;
+    }
+    return {
+      layout: {
+        ...this.emptyLayout(),
+        mode: "category",
+        left: LEFT,
+        top: TOP,
+        plotW: plotWidth,
+        plotH: plotHeight,
+        count,
+        slot,
+        index: indices,
+        total: model.rowCount,
+        reduced: count < model.rowCount,
+      },
+      drawn: count,
+    };
+  }
+
+  private drawPareto(
+    model: Model,
+    options: CanvasVisualOptions,
+    plotWidth: number,
+    plotHeight: number,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    const sorted = this.getRankingIndices(model.values);
+    let total = 0;
+    for (let i = 0; i < model.rowCount; i++) {
+      if (Number.isFinite(model.values[i]) && model.values[i] > 0) total += model.values[i];
+    }
+    if (total <= 0) return this.drawGuide(model, options);
+    const count = Math.min(model.rowCount, Math.max(1, Math.floor(plotWidth / 5)), 500);
+    const indices = new Int32Array(count);
+    const shown = new Float64Array(count);
+    let max = 0;
+    for (let i = 0; i < count; i++) {
+      indices[i] = sorted[i];
+      shown[i] = Number.isFinite(model.values[sorted[i]]) ? Math.max(0, model.values[sorted[i]]) : 0;
+      if (shown[i] > max) max = shown[i];
+    }
+    const { min, max: axisMax } = minMax(shown, count);
+    const slot = plotWidth / count;
+    const barWidth = Math.max(1, slot * 0.72);
+    const ctx = this.ctx;
+    this.drawGrid(options, min, Math.max(axisMax, max), plotWidth, plotHeight, false);
+    ctx.fillStyle = options.fill;
+    ctx.beginPath();
+    let cumulative = 0;
+    const points = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const value = shown[i];
+      const x = LEFT + i * slot + (slot - barWidth) / 2;
+      const y = this.valueY(value, min, Math.max(axisMax, max), plotHeight);
+      ctx.rect(x, y, barWidth, Math.max(1, TOP + plotHeight - y));
+      cumulative += value;
+      points[i] = TOP + plotHeight - (cumulative / total) * plotHeight;
+    }
+    ctx.fill();
+    ctx.strokeStyle = options.gradientEnd;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const x = LEFT + (i * plotWidth) / Math.max(1, count - 1);
+      if (i === 0) ctx.moveTo(x, points[i]);
+      else ctx.lineTo(x, points[i]);
+    }
+    ctx.stroke();
+    return {
+      layout: {
+        ...this.emptyLayout(),
+        mode: "category",
+        left: LEFT,
+        top: TOP,
+        plotW: plotWidth,
+        plotH: plotHeight,
+        count,
+        slot,
+        index: indices,
+        total: model.rowCount,
+        reduced: count < model.rowCount,
+      },
+      drawn: count,
+    };
+  }
+
+  private drawDonut(
+    model: Model,
+    options: CanvasVisualOptions,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    const sorted = this.getRankingIndices(model.values);
+    let total = 0;
+    for (let i = 0; i < model.rowCount; i++) {
+      if (Number.isFinite(model.values[i]) && model.values[i] > 0) total += model.values[i];
+    }
+    if (total <= 0) return this.drawGuide(model, options);
+    const count = Math.min(model.rowCount, 16);
+    const indices = new Int32Array(count);
+    const starts = new Float32Array(count);
+    const ends = new Float32Array(count);
+    const centerX = this.width / 2;
+    const centerY = this.height / 2;
+    const outerRadius = Math.max(12, Math.min(this.width, this.height) * 0.38);
+    const innerRadius = outerRadius * 0.56;
+    const ctx = this.ctx;
+    let angle = -Math.PI / 2;
+    for (let i = 0; i < count; i++) {
+      const index = sorted[i];
+      const value = Number.isFinite(model.values[index]) ? Math.max(0, model.values[index]) : 0;
+      const nextAngle = angle + (value / total) * Math.PI * 2;
+      indices[i] = index;
+      starts[i] = angle;
+      ends[i] = nextAngle;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, outerRadius, angle, nextAngle);
+      ctx.arc(centerX, centerY, innerRadius, nextAngle, angle, true);
+      ctx.closePath();
+      ctx.fillStyle = this.paletteColor(i);
+      ctx.fill();
+      if (options.dataLabels && nextAngle - angle > 0.32) {
+        const labelAngle = (angle + nextAngle) / 2;
+        ctx.fillStyle = options.foreground;
+        ctx.textAlign = "center";
+        ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
+        ctx.fillText(
+          String(model.category?.values[index] ?? "").slice(0, 12),
+          centerX + Math.cos(labelAngle) * (innerRadius + (outerRadius - innerRadius) * 0.52),
+          centerY + Math.sin(labelAngle) * (innerRadius + (outerRadius - innerRadius) * 0.52),
+        );
+      }
+      angle = nextAngle;
+    }
+    ctx.fillStyle = options.foreground;
+    ctx.textAlign = "center";
+    ctx.font = `${options.fontSize}px ${options.fontFamily}`;
+    ctx.fillText(`${count} fatias`, centerX, centerY);
+    if (count < model.rowCount) {
+      ctx.globalAlpha = 0.65;
+      ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
+      ctx.fillText(`${count} maiores categorias • ${model.rowCount} no total`, centerX, this.height - 10);
+      ctx.globalAlpha = 1;
+    }
+    return {
+      layout: {
+        ...this.emptyLayout(),
+        mode: "sector",
+        count,
+        index: indices,
+        sectorStart: starts,
+        sectorEnd: ends,
+        centerX,
+        centerY,
+        innerRadius,
+        outerRadius,
+        total: model.rowCount,
+        reduced: count < model.rowCount,
+      },
+      drawn: count,
+    };
+  }
+
+  private drawTreemap(
+    model: Model,
+    options: CanvasVisualOptions,
+    plotWidth: number,
+    plotHeight: number,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    const sorted = this.getRankingIndices(model.values);
+    let total = 0;
+    for (let i = 0; i < model.rowCount; i++) {
+      if (Number.isFinite(model.values[i]) && model.values[i] > 0) total += model.values[i];
+    }
+    if (total <= 0) return this.drawGuide(model, options);
+    const count = Math.min(model.rowCount, 60);
+    const indices = new Int32Array(count);
+    const xPositions = new Float32Array(count);
+    const yPositions = new Float32Array(count);
+    let x = LEFT;
+    const ctx = this.ctx;
+    for (let i = 0; i < count; i++) {
+      const index = sorted[i];
+      const value = Number.isFinite(model.values[index]) ? Math.max(0, model.values[index]) : 0;
+      const width = Math.max(1, (value / total) * plotWidth);
+      indices[i] = index;
+      xPositions[i] = x + width / 2 - LEFT;
+      yPositions[i] = TOP + plotHeight / 2;
+      ctx.fillStyle = this.paletteColor(i);
+      ctx.fillRect(x + 1, TOP + 1, Math.max(1, width - 2), plotHeight - 2);
+      if (width > 54) {
+        ctx.fillStyle = options.foreground;
+        ctx.textAlign = "center";
+        ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
+        ctx.fillText(String(model.category?.values[index] ?? "").slice(0, 12), x + width / 2, TOP + plotHeight / 2);
+      }
+      x += width;
+    }
+    if (count < model.rowCount) {
+      ctx.fillStyle = options.foreground;
+      ctx.textAlign = "right";
+      ctx.globalAlpha = 0.65;
+      ctx.fillText(`${count} maiores de ${model.rowCount} categorias`, this.width - RIGHT, this.height - 10);
+      ctx.globalAlpha = 1;
+    }
+    return {
+      layout: {
+        ...this.emptyLayout(),
+        mode: "point",
+        left: LEFT,
+        top: TOP,
+        plotW: plotWidth,
+        plotH: plotHeight,
+        count,
+        slot: 1,
+        index: indices,
+        pointX: xPositions,
+        pointY: yPositions,
+        total: model.rowCount,
+        reduced: count < model.rowCount,
+      },
+      drawn: count,
+    };
+  }
+
+  private drawGauge(
+    model: Model,
+    options: CanvasVisualOptions,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    const value = model.values.find((item) => Number.isFinite(item));
+    if (value === undefined) return this.drawGuide(null, options);
+    const range = options.gaugeMax - options.gaugeMin;
+    if (range <= 0) return this.drawGuide(model, options);
+    const ratio = Math.max(0, Math.min(1, (value - options.gaugeMin) / range));
+    const cx = this.width / 2;
+    const cy = this.height * 0.78;
+    const radius = Math.max(10, Math.min(this.width * 0.36, this.height * 0.62));
+    const ctx = this.ctx;
+    ctx.lineWidth = Math.max(12, radius * 0.13);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = options.foreground;
+    ctx.globalAlpha = 0.13;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = options.fill;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, Math.PI, Math.PI + ratio * Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = options.foreground;
+    ctx.textAlign = "center";
+    ctx.font = `600 ${Math.max(20, options.fontSize * 2.4)}px ${options.fontFamily}`;
+    ctx.fillText(options.formatValue(value), cx, cy - radius * 0.22);
+    ctx.font = `${options.fontSize}px ${options.fontFamily}`;
+    ctx.fillText(`${options.formatValue(options.gaugeMin)} — ${options.formatValue(options.gaugeMax)}`, cx, cy + 10);
+    return { layout: this.emptyLayout(), drawn: 1 };
+  }
+
+  private drawBullet(
+    model: Model,
+    options: CanvasVisualOptions,
+    plotWidth: number,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    const targets = model.targetValues;
+    if (!targets) return this.drawGuide(model, options);
+    const visibleRows = Math.max(1, Math.floor((this.height - TOP - BOTTOM) / ROW_HEIGHT));
+    this.tableOffset = Math.max(0, Math.min(this.tableOffset, model.rowCount - visibleRows));
+    const count = Math.max(0, Math.min(visibleRows, model.rowCount - this.tableOffset, targets.length));
+    const indices = new Int32Array(count);
+    let max = 0;
+    for (let i = 0; i < model.rowCount; i++) {
+      const value = Math.max(model.values[i] || 0, targets[i] || 0);
+      if (Number.isFinite(value) && value > max) max = value;
+    }
+    if (max <= 0) return this.drawGuide(model, options);
+    const ctx = this.ctx;
+    for (let row = 0; row < count; row++) {
+      const index = this.tableOffset + row;
+      indices[row] = index;
+      const y = TOP + row * ROW_HEIGHT + 7;
+      const barWidth = (Math.max(0, model.values[index]) / max) * (plotWidth - 80);
+      const targetX = LEFT + (Math.max(0, targets[index]) / max) * (plotWidth - 80);
+      ctx.fillStyle = options.fill;
+      ctx.globalAlpha = 0.28;
+      ctx.fillRect(LEFT, y, plotWidth - 80, 14);
+      ctx.globalAlpha = 1;
+      ctx.fillRect(LEFT, y, barWidth, 14);
+      ctx.strokeStyle = options.foreground;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(targetX, y - 3);
+      ctx.lineTo(targetX, y + 17);
+      ctx.stroke();
+      ctx.fillStyle = options.foreground;
+      ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
+      ctx.textAlign = "left";
+      ctx.fillText(String(model.category?.values[index] ?? ""), 4, y + 7);
+      ctx.textAlign = "right";
+      ctx.fillText(options.formatValue(model.values[index]), this.width - RIGHT, y + 7);
+    }
+    return {
+      layout: {
+        ...this.emptyLayout(),
+        mode: "row",
+        left: 0,
+        top: TOP,
+        plotW: this.width,
+        plotH: count * ROW_HEIGHT,
+        count,
+        slot: ROW_HEIGHT,
+        index: indices,
+        total: model.rowCount,
+        reduced: count < model.rowCount,
+      },
+      drawn: count,
+    };
+  }
+
+  private drawRadar(
+    model: Model,
+    options: CanvasVisualOptions,
+    plotWidth: number,
+    plotHeight: number,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    const count = Math.min(model.rowCount, 20);
+    if (count < 3) return this.drawGuide(model, options);
+    const indices = this.sampleIndices(model.rowCount, count);
+    const values = new Float64Array(count);
+    for (let i = 0; i < count; i++) values[i] = model.values[indices[i]];
+    const { min, max } = minMax(values, count);
+    const cx = LEFT + plotWidth / 2;
+    const cy = TOP + plotHeight / 2;
+    const radius = Math.max(8, Math.min(plotWidth, plotHeight) * 0.42);
+    const xPositions = new Float32Array(count);
+    const yPositions = new Float32Array(count);
+    const ctx = this.ctx;
+    ctx.strokeStyle = options.foreground;
+    ctx.globalAlpha = options.showGrid ? 0.18 : 0;
+    for (let ring = 1; ring <= 4; ring++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, (radius * ring) / 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const angle = -Math.PI / 2 + (i * Math.PI * 2) / count;
+      const value = Number.isFinite(values[i]) ? Math.max(0, values[i]) : 0;
+      const r = (Math.max(0, value - min) / (max - min)) * radius;
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      xPositions[i] = x - LEFT;
+      yPositions[i] = y;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = options.fill;
+    ctx.globalAlpha = 0.22;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = options.fill;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    for (let i = 0; i < count; i++) {
+      ctx.fillStyle = options.fill;
+      ctx.beginPath();
+      ctx.arc(xPositions[i] + LEFT, yPositions[i], 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return {
+      layout: {
+        ...this.emptyLayout(),
+        mode: "point",
+        left: LEFT,
+        top: TOP,
+        plotW: plotWidth,
+        plotH: plotHeight,
+        count,
+        slot: 1,
+        index: indices,
+        pointX: xPositions,
+        pointY: yPositions,
+        total: model.rowCount,
+        reduced: count < model.rowCount,
+      },
+      drawn: count,
+    };
+  }
+
+  private getRankingIndices(values: Float64Array): Int32Array {
+    if (this.rankingIndices && this.rankingSource === values) return this.rankingIndices;
+    const sorted = new Array<number>(values.length);
+    for (let i = 0; i < values.length; i++) sorted[i] = i;
+    sorted.sort((a, b) => {
+      const left = Number.isFinite(values[a]) ? values[a] : -Infinity;
+      const right = Number.isFinite(values[b]) ? values[b] : -Infinity;
+      return right - left;
+    });
+    this.rankingIndices = Int32Array.from(sorted);
+    this.rankingSource = values;
+    return this.rankingIndices;
+  }
+
+  private paletteColor(index: number): string {
+    const colors = ["#2f6fed", "#e76f51", "#2a9d8f", "#e9c46a", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316"];
+    return colors[index % colors.length];
+  }
+
   private drawGrid(
     options: CanvasVisualOptions,
     min: number,
@@ -529,20 +1144,22 @@ export class CanvasVisualRenderer {
     const ctx = this.ctx;
     ctx.strokeStyle = options.foreground;
     ctx.fillStyle = options.foreground;
-    ctx.globalAlpha = 0.14;
-    ctx.beginPath();
-    for (let tick = 0; tick <= 4; tick++) {
-      if (horizontal) {
-        const x = LEFT + (plotWidth * tick) / 4;
-        ctx.moveTo(x, TOP);
-        ctx.lineTo(x, TOP + plotHeight);
-      } else {
-        const y = TOP + (plotHeight * tick) / 4;
-        ctx.moveTo(LEFT, y);
-        ctx.lineTo(LEFT + plotWidth, y);
+    if (options.showGrid) {
+      ctx.globalAlpha = 0.14;
+      ctx.beginPath();
+      for (let tick = 0; tick <= 4; tick++) {
+        if (horizontal) {
+          const x = LEFT + (plotWidth * tick) / 4;
+          ctx.moveTo(x, TOP);
+          ctx.lineTo(x, TOP + plotHeight);
+        } else {
+          const y = TOP + (plotHeight * tick) / 4;
+          ctx.moveTo(LEFT, y);
+          ctx.lineTo(LEFT + plotWidth, y);
+        }
       }
+      ctx.stroke();
     }
-    ctx.stroke();
     ctx.globalAlpha = 0.75;
     ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
     ctx.textAlign = horizontal ? "center" : "right";
@@ -588,19 +1205,21 @@ export class CanvasVisualRenderer {
     ctx.fillStyle = options.foreground;
     ctx.globalAlpha = 0.12;
     ctx.lineWidth = 1;
-    for (let longitude = -150; longitude <= 150; longitude += 30) {
-      const x = LEFT + ((longitude + 180) / 360) * plotWidth;
-      ctx.beginPath();
-      ctx.moveTo(x, TOP);
-      ctx.lineTo(x, TOP + plotHeight);
-      ctx.stroke();
-    }
-    for (let latitude = -60; latitude <= 60; latitude += 30) {
-      const y = TOP + ((90 - latitude) / 180) * plotHeight;
-      ctx.beginPath();
-      ctx.moveTo(LEFT, y);
-      ctx.lineTo(LEFT + plotWidth, y);
-      ctx.stroke();
+    if (options.showGrid) {
+      for (let longitude = -150; longitude <= 150; longitude += 30) {
+        const x = LEFT + ((longitude + 180) / 360) * plotWidth;
+        ctx.beginPath();
+        ctx.moveTo(x, TOP);
+        ctx.lineTo(x, TOP + plotHeight);
+        ctx.stroke();
+      }
+      for (let latitude = -60; latitude <= 60; latitude += 30) {
+        const y = TOP + ((90 - latitude) / 180) * plotHeight;
+        ctx.beginPath();
+        ctx.moveTo(LEFT, y);
+        ctx.lineTo(LEFT + plotWidth, y);
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = 0.15;
     for (const shape of LAND_SHAPES) {
@@ -694,6 +1313,28 @@ export class CanvasVisualRenderer {
     this.ctx.globalAlpha = 1;
     this.ctx.fillStyle = background;
     this.ctx.fillRect(0, 0, this.width, this.height);
+  }
+
+  private drawTitle(options: CanvasVisualOptions): void {
+    const title = options.title.trim();
+    if (!title) return;
+    const ctx = this.ctx;
+    ctx.fillStyle = options.foreground;
+    ctx.globalAlpha = 0.92;
+    ctx.textAlign = "left";
+    ctx.font = `600 ${options.fontSize + 2}px ${options.fontFamily}`;
+    ctx.fillText(title, LEFT, 12, Math.max(1, this.width - LEFT - RIGHT));
+    ctx.globalAlpha = 1;
+  }
+
+  private drawBorder(options: CanvasVisualOptions): void {
+    if (!options.showBorder) return;
+    const ctx = this.ctx;
+    ctx.strokeStyle = options.borderColor;
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = options.borderWidth;
+    ctx.strokeRect(0.5, 0.5, Math.max(0, this.width - 1), Math.max(0, this.height - 1));
+    ctx.globalAlpha = 1;
   }
 
   private drawDebug(options: CanvasVisualOptions): void {
