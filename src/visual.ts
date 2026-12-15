@@ -137,8 +137,8 @@ export class Visual implements IVisual {
       formatValue: this.fmt,
       labelOf: (i) => String(this.model?.category?.values[i] ?? ""),
       debugLines: this.diag.enabled ? this.diag.lines() : null,
-      fontFamily: this.settings.visualStyle.fontFamily.value.value,
-      fontSize: this.settings.visualStyle.fontSize.value.value,
+      fontFamily: String(this.settings.visualStyle.fontFamily.value.value),
+      fontSize: Number(this.settings.visualStyle.fontSize.value.value),
     });
     this.layout = res.layout;
     if (this.diag.enabled) {

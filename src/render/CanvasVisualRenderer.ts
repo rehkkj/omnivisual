@@ -14,6 +14,7 @@ export interface CanvasVisualOptions {
   formatValue: (value: number) => string;
   labelOf: (index: number) => string;
   debugLines: string[] | null;
+  animation: boolean;
   fontFamily: string;
   fontSize: number;
   progress: number;
