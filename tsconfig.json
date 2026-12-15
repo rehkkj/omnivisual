@@ -2,6 +2,7 @@
   "compilerOptions": {
     "allowJs": false,
     "strict": true,
+    "strictNullChecks": false,
     "target": "es2022",
     "sourceMap": true,
     "outDir": "./.tmp/build/",

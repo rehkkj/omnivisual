@@ -58,7 +58,6 @@ export class Visual implements IVisual {
 
   public update(options: VisualUpdateOptions): void {
     const t0 = this.diag.now();
-    const T = powerbi.VisualUpdateType;
     const type = options.type;
     const dv = options.dataViews?.[0];
 
@@ -66,7 +65,7 @@ export class Visual implements IVisual {
     this.diag.enabled = this.settings.general.debug.value;
 
     // Mudança só de modo de exibição: nada a redesenhar.
-    if (type !== 0 && (type & ~T.ViewMode) === 0) {
+    if ((type & ~powerbi.VisualUpdateType.ViewMode) === 0) {
       this.viewModeSkips++;
       this.diag.stats.skippedRenders = this.sched.coalesced + this.viewModeSkips;
       return;
