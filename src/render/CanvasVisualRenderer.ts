@@ -60,6 +60,7 @@ export interface CanvasVisualOptions {
   tableSortOrder: string;
   tableShowHeader: boolean;
   tableShowRank: boolean;
+  tableShowValues: boolean;
   labelOf: (index: number) => string;
   debugLines: string[] | null;
   animation: boolean;
@@ -225,6 +226,32 @@ export class CanvasVisualRenderer {
     } else {
       const plotWidth = Math.max(1, this.width - this.plotLeft - this.plotRight);
       const plotHeight = Math.max(1, this.height - this.topInset - this.plotBottom);
+      const clipReveal = options.animation &&
+        options.type !== "column" &&
+        options.type !== "bar" &&
+        options.type !== "line" &&
+        options.type !== "area";
+      if (clipReveal) {
+        ctx.save();
+        ctx.beginPath();
+        if (options.type === "table" || options.type === "matrix" ||
+            options.type === "ranking" || options.type === "bullet") {
+          ctx.rect(
+            this.plotLeft,
+            this.topInset,
+            plotWidth,
+            plotHeight * this.progress(options),
+          );
+        } else {
+          ctx.rect(
+            this.plotLeft,
+            this.topInset,
+            plotWidth * this.progress(options),
+            plotHeight,
+          );
+        }
+        ctx.clip();
+      }
       switch (options.type) {
         case "column":
           result = this.drawBars(model, options, plotWidth, plotHeight, false);
@@ -288,11 +315,140 @@ export class CanvasVisualRenderer {
         default:
           result = this.drawGuide(model, options);
       }
+      if (clipReveal) ctx.restore();
+      if (
+        options.type !== "column" &&
+        options.type !== "bar" &&
+        options.type !== "table" &&
+        options.type !== "matrix" &&
+        options.type !== "ranking"
+      ) {
+        this.drawSelectionIndicator(model, options, result.layout);
+      }
     }
     this.drawTitle(options);
     this.drawBorder(options);
     this.drawDebug(options);
     return result;
+  }
+
+  private drawSelectionIndicator(
+    model: Model,
+    options: CanvasVisualOptions,
+    layout: CanvasVisualLayout,
+  ): void {
+    if (!options.hasHighlights && options.selected.size === 0) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = options.useThemeColors
+      ? options.themeColorForKey(`${model.measureName || "Default"} (destaque)`)
+      : options.gradientEnd;
+    ctx.globalAlpha = 0.24 * options.selectionProgress;
+
+    if (layout.mode === "category") {
+      for (let position = 0; position < layout.count; position++) {
+        const index = layout.index[position];
+        if (
+          !options.selected.has(index) &&
+          !Number.isFinite(model.highlights?.[index])
+        ) continue;
+        ctx.fillRect(
+          this.plotLeft + position * layout.slot,
+          layout.top,
+          Math.max(1, layout.slot),
+          layout.plotH,
+        );
+      }
+    } else if (layout.mode === "row") {
+      for (let position = 0; position < layout.count; position++) {
+        const index = layout.index[position];
+        if (
+          !options.selected.has(index) &&
+          !Number.isFinite(model.highlights?.[index])
+        ) continue;
+        ctx.fillRect(
+          this.plotLeft,
+          layout.top + position * layout.slot,
+          layout.plotW,
+          layout.slot,
+        );
+      }
+    } else if (
+      layout.mode === "point" &&
+      layout.pointX &&
+      layout.pointY
+    ) {
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.lineWidth = 2;
+      for (let position = 0; position < layout.count; position++) {
+        const index = layout.index[position];
+        if (
+          !options.selected.has(index) &&
+          !Number.isFinite(model.highlights?.[index])
+        ) continue;
+        ctx.beginPath();
+        ctx.arc(
+          this.plotLeft + layout.pointX[position],
+          layout.pointY[position],
+          options.markerSize + 3,
+          0,
+          Math.PI * 2,
+        );
+        ctx.stroke();
+      }
+    } else if (
+      layout.mode === "sector" &&
+      layout.sectorStart &&
+      layout.sectorEnd &&
+      layout.centerX !== undefined &&
+      layout.centerY !== undefined &&
+      layout.innerRadius !== undefined &&
+      layout.outerRadius !== undefined
+    ) {
+      for (let position = 0; position < layout.count; position++) {
+        const index = layout.index[position];
+        if (
+          !options.selected.has(index) &&
+          !Number.isFinite(model.highlights?.[index])
+        ) continue;
+        ctx.beginPath();
+        ctx.arc(
+          layout.centerX,
+          layout.centerY,
+          layout.outerRadius,
+          layout.sectorStart[position],
+          layout.sectorEnd[position],
+        );
+        if (layout.innerRadius > 0) {
+          ctx.arc(
+            layout.centerX,
+            layout.centerY,
+            layout.innerRadius,
+            layout.sectorEnd[position],
+            layout.sectorStart[position],
+            true,
+          );
+        } else {
+          ctx.lineTo(layout.centerX, layout.centerY);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (layout.mode === "none" && layout.count > 0) {
+      const index = layout.index[0];
+      if (options.selected.has(index) || Number.isFinite(model.highlights?.[index])) {
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(
+          this.plotLeft + 2,
+          this.topInset + 2,
+          Math.max(1, this.width - this.plotLeft - this.plotRight - 4),
+          Math.max(1, this.height - this.topInset - this.plotBottom - 4),
+        );
+      }
+    }
+
+    ctx.restore();
   }
 
   private hasRequiredFields(model: Model, type: VisualType): boolean {
@@ -748,7 +904,9 @@ export class CanvasVisualRenderer {
         }
         else ctx.lineTo(x, y);
       }
+      ctx.globalAlpha = options.selectionProgress;
       ctx.stroke();
+      ctx.globalAlpha = 1;
     }
     if (options.showMarkers) {
       ctx.fillStyle = options.fill;
@@ -1044,19 +1202,23 @@ export class CanvasVisualRenderer {
       ctx.globalAlpha = 1;
       ctx.fillStyle = options.foreground;
       ctx.font = `600 ${options.fontSize}px ${options.fontFamily}`;
-      ctx.textAlign = "left";
-      ctx.fillText(
-        options.type === "matrix" ? "Categoria / Subcategoria" : "Categoria",
-        this.plotLeft + 8,
-        headerTop + this.rowHeight / 2,
-        Math.max(1, categoryWidth - 16),
-      );
-      ctx.textAlign = "right";
-      ctx.fillText(
-        options.type === "ranking" && options.tableShowRank ? "Posição / Valor" : model.measureName || "Valor",
-        this.width - this.plotRight - 8,
-        headerTop + this.rowHeight / 2,
-      );
+      if (options.showCategoryLabels) {
+        ctx.textAlign = "left";
+        ctx.fillText(
+          options.type === "matrix" ? "Categoria / Subcategoria" : "Categoria",
+          this.plotLeft + 8,
+          headerTop + this.rowHeight / 2,
+          Math.max(1, categoryWidth - 16),
+        );
+      }
+      if (options.tableShowValues) {
+        ctx.textAlign = "right";
+        ctx.fillText(
+          options.type === "ranking" && options.tableShowRank ? "Posição / Valor" : model.measureName || "Valor",
+          this.width - this.plotRight - 8,
+          headerTop + this.rowHeight / 2,
+        );
+      }
     }
     ctx.font = `${options.fontSize}px ${options.fontFamily}`;
 
@@ -1070,9 +1232,13 @@ export class CanvasVisualRenderer {
         matrixGroupKeys[row] = matrixRow.groupKey;
       }
       const y = rowsTop + row * this.rowHeight;
-      if (options.selected.has(index) || (options.rowAlternation && row % 2 === 1)) {
-        ctx.globalAlpha = options.selected.has(index) ? 0.16 : 0.04;
-        ctx.fillStyle = options.foreground;
+      const isHighlighted = Number.isFinite(model.highlights?.[index]);
+      const isSelected = options.selected.has(index) || isHighlighted;
+      if (isSelected || (options.rowAlternation && row % 2 === 1)) {
+        ctx.globalAlpha = isSelected
+          ? 0.16 * options.selectionProgress
+          : 0.04;
+        ctx.fillStyle = isSelected ? options.gradientEnd : options.foreground;
         ctx.fillRect(this.plotLeft, y, plotWidth, this.rowHeight);
         ctx.globalAlpha = 1;
       }
@@ -1081,7 +1247,9 @@ export class CanvasVisualRenderer {
         (options.type === "matrix" && model.subcategory
           ? String(model.subcategory.values[index] ?? "")
           : "");
-      ctx.globalAlpha = hasHighlights && !Number.isFinite(model.highlights?.[index]) ? 0.3 : 1;
+      ctx.globalAlpha = hasHighlights && !isHighlighted
+        ? 1 - 0.7 * options.selectionProgress
+        : 1;
       ctx.fillStyle = options.foreground;
       ctx.textAlign = "left";
       const rankPrefix = options.type === "ranking" && options.tableShowRank
@@ -1092,15 +1260,19 @@ export class CanvasVisualRenderer {
           ? `${this.matrixCollapsed.has(matrixRow.groupKey) ? "▸" : "▾"}  ${category}`
           : `    ${subcategory}`
         : `${rankPrefix}${subcategory ? `${category}  ›  ${subcategory}` : category}`;
-      ctx.fillText(
-        label.slice(0, 64),
-        this.plotLeft + 8,
-        y + this.rowHeight / 2,
-        Math.max(1, categoryWidth - 16),
-      );
-      ctx.textAlign = "right";
-      const value = matrixRow?.value ?? model.values[index];
-      ctx.fillText(Number.isFinite(value) ? options.formatValue(value) : "—", this.width - this.plotRight - 8, y + this.rowHeight / 2);
+      if (options.showCategoryLabels) {
+        ctx.fillText(
+          label.slice(0, 64),
+          this.plotLeft + 8,
+          y + this.rowHeight / 2,
+          Math.max(1, categoryWidth - 16),
+        );
+      }
+      if (options.tableShowValues) {
+        ctx.textAlign = "right";
+        const value = matrixRow?.value ?? model.values[index];
+        ctx.fillText(Number.isFinite(value) ? options.formatValue(value) : "—", this.width - this.plotRight - 8, y + this.rowHeight / 2);
+      }
       ctx.globalAlpha = 1;
       if (options.tableGrid) {
         ctx.globalAlpha = 0.12;
@@ -1231,12 +1403,10 @@ export class CanvasVisualRenderer {
     }
     const currentKeys = new Set(Array.from(groups.keys()));
     this.matrixGroupKeys = currentKeys;
-    if (!this.matrixExpanded) {
-      currentKeys.forEach((key) => this.matrixCollapsed.add(key));
-    }
     this.matrixCollapsed.forEach((key) => {
       if (!currentKeys.has(key)) this.matrixCollapsed.delete(key);
     });
+    this.matrixExpanded = this.matrixCollapsed.size === 0;
     const sortBy = options.tableSortBy === "auto"
       ? options.type === "ranking" ? "value" : "category"
       : options.tableSortBy;
@@ -1967,7 +2137,14 @@ export class CanvasVisualRenderer {
         const value = min + ((max - min) * tick) / 4;
         const text = options.formatValue(value);
         if (horizontal) {
-          ctx.fillText(text, this.plotLeft + (plotWidth * tick) / 4, this.height - 10, Math.max(1, plotWidth / 4));
+          const maxWidth = Math.max(1, plotWidth / 4);
+          const halfLabelWidth = Math.min(maxWidth, ctx.measureText(text).width) / 2;
+          const position = this.plotLeft + (plotWidth * tick) / 4;
+          const boundedPosition = Math.max(
+            this.plotLeft + halfLabelWidth,
+            Math.min(this.plotLeft + plotWidth - halfLabelWidth, position),
+          );
+          ctx.fillText(text, boundedPosition, this.height - 10, maxWidth);
         } else {
           ctx.fillText(
             text,
@@ -1992,7 +2169,9 @@ export class CanvasVisualRenderer {
     const ctx = this.ctx;
     if (!options.showCategoryLabels || !model.category || slot < 14 || this.height < 90) return;
     const step = Math.max(1, Math.ceil(70 / slot));
-    const maxChars = Math.max(2, Math.min(10, Math.floor(slot / Math.max(1, options.fontSize * 0.58))));
+    const maxChars = horizontal
+      ? Math.max(2, Math.min(24, Math.floor((this.plotLeft - 8) / Math.max(1, options.fontSize * 0.58))))
+      : Math.max(2, Math.min(10, Math.floor(slot / Math.max(1, options.fontSize * 0.58))));
     ctx.fillStyle = options.foreground;
     ctx.globalAlpha = 0.8;
     ctx.font = `${Math.max(9, options.fontSize - 1)}px ${options.fontFamily}`;
@@ -2000,7 +2179,8 @@ export class CanvasVisualRenderer {
       const label = String(model.category.values[indices[i]] ?? "");
       if (horizontal) {
         ctx.textAlign = "right";
-        ctx.fillText(label.slice(0, maxChars), this.plotLeft - 8, this.topInset + i * slot + slot / 2);
+        const truncated = label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label;
+        ctx.fillText(truncated, this.plotLeft - 8, this.topInset + i * slot + slot / 2);
       } else if (slot >= 22) {
         ctx.textAlign = "center";
         ctx.fillText(label.slice(0, maxChars), this.plotLeft + i * slot + slot / 2, this.height - 10);
@@ -2020,18 +2200,46 @@ export class CanvasVisualRenderer {
     const ctx = this.ctx;
     ctx.save();
     ctx.font = `${options.dataLabelFontSize}px ${options.fontFamily}`;
-    ctx.textAlign = align;
     ctx.textBaseline = "middle";
     const measuredWidth = ctx.measureText(text).width;
-    const labelWidth = Math.min(measuredWidth, maxWidth ?? measuredWidth);
+    const textMaxWidth = Math.max(1, Math.min(maxWidth ?? measuredWidth, this.width - 8));
+    const labelWidth = Math.min(measuredWidth, textMaxWidth);
+    const leftBound = 4;
+    const rightBound = Math.max(leftBound, this.width - 4);
+    let boundedX = x;
+    let boundedAlign = align;
+    if (boundedAlign === "left" && boundedX + labelWidth > rightBound) {
+      boundedX = rightBound;
+      boundedAlign = "right";
+    } else if (boundedAlign === "right" && boundedX - labelWidth < leftBound) {
+      boundedX = leftBound;
+      boundedAlign = "left";
+    } else if (boundedAlign === "center") {
+      boundedX = Math.max(
+        leftBound + labelWidth / 2,
+        Math.min(rightBound - labelWidth / 2, boundedX),
+      );
+    }
+    const availableWidth = boundedAlign === "left"
+      ? rightBound - boundedX
+      : boundedAlign === "right"
+        ? boundedX - leftBound
+        : Math.min(boundedX - leftBound, rightBound - boundedX) * 2;
+    const boundedMaxWidth = Math.max(1, Math.min(textMaxWidth, availableWidth));
+    const boundedLabelWidth = Math.min(measuredWidth, boundedMaxWidth);
+    ctx.textAlign = boundedAlign;
     if (options.dataLabelShowBackground) {
       const padding = 3;
-      const left = align === "right" ? x - labelWidth - padding : align === "center" ? x - labelWidth / 2 - padding : x - padding;
+      const left = boundedAlign === "right"
+        ? boundedX - boundedLabelWidth - padding
+        : boundedAlign === "center"
+          ? boundedX - boundedLabelWidth / 2 - padding
+          : boundedX - padding;
       ctx.fillStyle = options.dataLabelBackground;
-      ctx.fillRect(left, y - options.dataLabelFontSize / 2 - 2, labelWidth + padding * 2, options.dataLabelFontSize + 4);
+      ctx.fillRect(left, y - options.dataLabelFontSize / 2 - 2, boundedLabelWidth + padding * 2, options.dataLabelFontSize + 4);
     }
     ctx.fillStyle = options.dataLabelColor;
-    ctx.fillText(text, x, y, maxWidth);
+    ctx.fillText(text, boundedX, y, boundedMaxWidth);
     ctx.restore();
   }
 

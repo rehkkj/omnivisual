@@ -54,7 +54,7 @@ Arraste os campos para os respectivos buckets do visual no painel de dados do Po
 
 ## Formatação
 
-O painel nativo de formatação do Power BI apresenta cartões expansíveis e opções contextuais, incluindo título/subtítulo, rótulos de dados (cor, posição, unidades, casas decimais e fundo), legenda, grade, cores, bordas, tipografia, espessura de linhas, marcadores, espaçamento/largura das barras, rolagem horizontal e animação. Tabela, matriz e ranking também oferecem altura de linha, largura da coluna de categoria e ordenação; a matriz pode ser expandida ou recolhida pelo botão e pelos grupos.
+O painel nativo de formatação do Power BI apresenta cartões expansíveis e opções contextuais, incluindo título/subtítulo, rótulos de dados (cor, posição, unidades, casas decimais e fundo), legenda, grade, cores, bordas, tipografia, espessura de linhas, marcadores, espaçamento/largura das barras, rolagem horizontal e animação. Tabela, matriz e ranking também oferecem altura de linha, largura da categoria, ordenação, cabeçalho e exibição dos valores; a matriz permite expandir/recolher cada grupo pelo próprio rótulo ou controlar todos os grupos pelo botão.
 
 O visual usa o ícone vetorial SVG definido em `assets/icon.svg`. Para personalização detalhada, use **Formatar visual**.
 

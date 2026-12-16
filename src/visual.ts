@@ -54,6 +54,7 @@ export class Visual implements IVisual {
   private mouseRaf = 0;
   private animationStart = 0;
   private selectionAnimationStart = 0;
+  private localSelectionPending = false;
   private selectedType: VisualType = "column";
 
   constructor(options: VisualConstructorOptions) {
@@ -220,7 +221,8 @@ export class Visual implements IVisual {
       if (!visualDataSame) {
         this.animationStart = performance.now();
       }
-      if (!this.sameHighlights(previousModel, this.model)) {
+      const highlightsChanged = !this.sameHighlights(previousModel, this.model);
+      if (highlightsChanged) {
         this.selectionAnimationStart = performance.now();
         this.previousSelected = visualDataSame ? new Set(this.selected) : new Set();
         if (visualDataSame && previousModel?.highlights) {
@@ -229,9 +231,13 @@ export class Visual implements IVisual {
           }
         }
       }
-      if (this.model?.highlights?.some(Number.isFinite)) {
-        this.selected.clear();
+      if (this.localSelectionPending) {
+        this.localSelectionPending = false;
+      } else if (highlightsChanged || (!this.hasHighlights && !visualDataSame)) {
         this.selectedCategoryKeys.clear();
+      }
+      if (this.hasHighlights) {
+        this.selected.clear();
       } else {
         this.syncSelectedCategories();
       }
@@ -347,6 +353,7 @@ export class Visual implements IVisual {
       tableSortOrder: String(this.settings.table.sortOrder.value.value),
       tableShowHeader: this.settings.table.showHeader.value,
       tableShowRank: this.settings.table.showRank.value,
+      tableShowValues: this.settings.table.showValues.value,
       showLegend: this.settings.display.showLegend.value,
       showGrid: this.settings.display.showGrid.value,
       horizontalGrid: this.settings.display.horizontalGrid.value,
@@ -520,6 +527,7 @@ export class Visual implements IVisual {
     const expanded = this.renderer.toggleMatrixExpansion();
     this.matrixToggleButton.textContent = expanded ? "Recolher matriz" : "Expandir matriz";
     this.matrixToggleButton.setAttribute("aria-expanded", String(expanded));
+    this.animationStart = performance.now();
     this.sched.request(() => this.paint(this.diag.now()));
   };
 
@@ -649,6 +657,7 @@ export class Visual implements IVisual {
     if (!L || !this.model) return;
     const pos = this.hit(e);
     if (pos < 0) {
+      this.localSelectionPending = true;
       this.selection.clear();
       this.previousSelected = new Set(this.selected);
       this.selected.clear();
@@ -662,6 +671,7 @@ export class Visual implements IVisual {
           const allExpanded = this.renderer.toggleMatrixGroup(groupKey);
           this.matrixToggleButton.textContent = allExpanded ? "Recolher matriz" : "Expandir matriz";
           this.matrixToggleButton.setAttribute("aria-expanded", String(allExpanded));
+          this.animationStart = performance.now();
           this.sched.request(() => this.paint(this.diag.now()));
           return;
         }
@@ -672,6 +682,7 @@ export class Visual implements IVisual {
       const onlySelected = !multiSelect &&
         this.selectedCategoryKeys.size === 1 &&
         this.selectedCategoryKeys.has(key);
+      this.localSelectionPending = true;
       if (onlySelected) {
         this.selection.clear();
       } else {
@@ -818,7 +829,14 @@ export class Visual implements IVisual {
     ];
 
     const tableTypes: VisualType[] = ["table", "matrix", "ranking"];
-    const tableNames = new Set(["rowHeight", "categoryWidth", "sortBy", "sortOrder", "showHeader"]);
+    const tableNames = new Set([
+      "rowHeight",
+      "categoryWidth",
+      "sortBy",
+      "sortOrder",
+      "showHeader",
+      "showValues",
+    ]);
     if (type === "ranking") tableNames.add("showRank");
     this.settings.table.slices = this.settings.table.slices.filter((slice) =>
       tableNames.has(slice.name),

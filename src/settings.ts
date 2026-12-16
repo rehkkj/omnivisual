@@ -394,6 +394,11 @@ class TableCard extends formattingSettings.SimpleCard {
     displayName: "Mostrar cabeçalho",
     value: true,
   });
+  showValues = new formattingSettings.ToggleSwitch({
+    name: "showValues",
+    displayName: "Mostrar valores",
+    value: true,
+  });
   showRank = new formattingSettings.ToggleSwitch({
     name: "showRank",
     displayName: "Mostrar posição no ranking",
@@ -405,6 +410,7 @@ class TableCard extends formattingSettings.SimpleCard {
     this.sortBy,
     this.sortOrder,
     this.showHeader,
+    this.showValues,
     this.showRank,
   ];
 }
