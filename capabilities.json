@@ -363,12 +363,6 @@
             "bool": true
           }
         },
-        "animation": {
-          "displayName": "Animação suave",
-          "type": {
-            "bool": true
-          }
-        },
         "fontFamily": {
           "displayName": "Fonte",
           "type": {
@@ -420,6 +414,144 @@
           "displayName": "Mostrar valores",
           "type": {
             "bool": true
+          }
+        },
+        "showSubcategories": {
+          "displayName": "Mostrar subcategorias na matriz",
+          "type": {
+            "bool": true
+          }
+        },
+        "showGroupTotals": {
+          "displayName": "Mostrar totais dos grupos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showVerticalGrid": {
+          "displayName": "Divisão vertical entre colunas",
+          "type": {
+            "bool": true
+          }
+        },
+        "categoryHeader": {
+          "displayName": "Texto do cabeçalho de categoria",
+          "type": {
+            "text": true
+          }
+        },
+        "valueHeader": {
+          "displayName": "Texto do cabeçalho de valor",
+          "type": {
+            "text": true
+          }
+        },
+        "headerBackground": {
+          "displayName": "Fundo do cabeçalho",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "headerTextColor": {
+          "displayName": "Texto do cabeçalho",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "rowBackground": {
+          "displayName": "Fundo das linhas",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "alternateRowBackground": {
+          "displayName": "Fundo das linhas alternadas",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "groupBackground": {
+          "displayName": "Fundo dos grupos da matriz",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "categoryTextColor": {
+          "displayName": "Texto das categorias",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "subcategoryTextColor": {
+          "displayName": "Texto das subcategorias",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "groupTextColor": {
+          "displayName": "Texto dos grupos",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "gridColor": {
+          "displayName": "Cor das linhas divisórias",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "headerFontSize": {
+          "displayName": "Tamanho do cabeçalho",
+          "type": {
+            "integer": true
+          }
+        },
+        "categoryFontSize": {
+          "displayName": "Tamanho das categorias",
+          "type": {
+            "integer": true
+          }
+        },
+        "subcategoryFontSize": {
+          "displayName": "Tamanho das subcategorias",
+          "type": {
+            "integer": true
           }
         },
         "showRank": {
@@ -511,6 +643,12 @@
     "animation": {
       "displayName": "Animação",
       "properties": {
+        "enabled": {
+          "displayName": "Ativar animações",
+          "type": {
+            "bool": true
+          }
+        },
         "loop": {
           "displayName": "Animação contínua",
           "type": {

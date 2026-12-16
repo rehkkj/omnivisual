@@ -149,12 +149,18 @@ export class Visual implements IVisual {
     const t0 = this.diag.now();
     const type = options.type;
     const dv = options.dataViews?.[0];
-    const previousAnimation = this.settings.visualStyle.animation.value;
+    const previousAnimation = this.settings.animation.enabled.value;
     const previousAnimationLoop = this.settings.animation.loop.value;
     const previousAnimationDuration = this.settings.animation.duration.value;
 
     this.settings = this.fmtService.populateFormattingSettingsModel(VisualSettings, dv);
     this.toolbar.style.display = this.settings.display.showToolbar.value ? "" : "none";
+    const viewportWidth = Math.max(1, Math.floor(options.viewport.width));
+    const viewportHeight = Math.max(1, Math.floor(options.viewport.height));
+    this.root.classList.toggle(
+      "omnivisual--compact",
+      viewportWidth < 360 || viewportHeight < 220,
+    );
     this.visualHelp.hidden =
       !this.settings.display.showFieldGuide.value || !this.settings.display.showInfo.value;
     if (!this.settings.display.showTooltips.value) {
@@ -177,13 +183,14 @@ export class Visual implements IVisual {
       this.renderer.invalidate();
     }
     if (
-      (!previousAnimation && this.settings.visualStyle.animation.value) ||
+      previousAnimation !== this.settings.animation.enabled.value ||
       previousAnimationLoop !== this.settings.animation.loop.value ||
       previousAnimationDuration !== this.settings.animation.duration.value
     ) {
       this.animationStart = performance.now();
     }
-    this.matrixToggleButton.hidden = this.selectedType !== "matrix";
+    this.matrixToggleButton.hidden =
+      this.selectedType !== "matrix" || !this.settings.table.showSubcategories.value;
     if (this.selectedType === "matrix") {
       this.matrixToggleButton.textContent = this.renderer.areAllMatrixGroupsExpanded()
         ? "Recolher matriz"
@@ -245,7 +252,7 @@ export class Visual implements IVisual {
       this.fmt = this.makeFormatter(this.model?.format);
     }
 
-    const w = Math.max(1, Math.floor(options.viewport.width));
+    const w = viewportWidth;
     this.width = w;
     this.height = Math.max(
       1,
@@ -295,7 +302,8 @@ export class Visual implements IVisual {
   private paint(startedAt: number): void {
     const t = this.diag.now();
     const type = this.selectedType;
-    const animate = this.animationEnabled();
+    const tableType = type === "table" || type === "matrix" || type === "ranking";
+    const animate = !tableType && this.animationEnabled();
     const loop = animate && this.settings.animation.loop.value;
     const duration = Math.max(200, Number(this.settings.animation.duration.value));
     const elapsed = Math.max(0, performance.now() - this.animationStart);
@@ -354,6 +362,23 @@ export class Visual implements IVisual {
       tableShowHeader: this.settings.table.showHeader.value,
       tableShowRank: this.settings.table.showRank.value,
       tableShowValues: this.settings.table.showValues.value,
+      tableShowSubcategories: this.settings.table.showSubcategories.value,
+      tableShowGroupTotals: this.settings.table.showGroupTotals.value,
+      tableShowVerticalGrid: this.settings.table.showVerticalGrid.value,
+      tableCategoryHeader: this.settings.table.categoryHeader.value,
+      tableValueHeader: this.settings.table.valueHeader.value,
+      tableHeaderBackground: this.settings.table.headerBackground.value.value,
+      tableHeaderTextColor: this.settings.table.headerTextColor.value.value,
+      tableRowBackground: this.settings.table.rowBackground.value.value,
+      tableAlternateRowBackground: this.settings.table.alternateRowBackground.value.value,
+      tableGroupBackground: this.settings.table.groupBackground.value.value,
+      tableCategoryTextColor: this.settings.table.categoryTextColor.value.value,
+      tableSubcategoryTextColor: this.settings.table.subcategoryTextColor.value.value,
+      tableGroupTextColor: this.settings.table.groupTextColor.value.value,
+      tableGridColor: this.settings.table.gridColor.value.value,
+      tableHeaderFontSize: Number(this.settings.table.headerFontSize.value),
+      tableCategoryFontSize: Number(this.settings.table.categoryFontSize.value),
+      tableSubcategoryFontSize: Number(this.settings.table.subcategoryFontSize.value),
       showLegend: this.settings.display.showLegend.value,
       showGrid: this.settings.display.showGrid.value,
       horizontalGrid: this.settings.display.horizontalGrid.value,
@@ -479,7 +504,7 @@ export class Visual implements IVisual {
   }
 
   private animationEnabled(): boolean {
-    return this.settings.visualStyle.animation.value &&
+    return this.settings.animation.enabled.value &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
@@ -497,7 +522,8 @@ export class Visual implements IVisual {
   private onVisualTypeChange = (): void => {
     const option = getVisualOption(this.visualSelect.value);
     this.selectedType = option.key;
-    this.matrixToggleButton.hidden = this.selectedType !== "matrix";
+    this.matrixToggleButton.hidden =
+      this.selectedType !== "matrix" || !this.settings.table.showSubcategories.value;
     if (this.selectedType === "matrix") {
       const expanded = this.renderer.areAllMatrixGroupsExpanded();
       this.matrixToggleButton.textContent = expanded
@@ -527,7 +553,6 @@ export class Visual implements IVisual {
     const expanded = this.renderer.toggleMatrixExpansion();
     this.matrixToggleButton.textContent = expanded ? "Recolher matriz" : "Expandir matriz";
     this.matrixToggleButton.setAttribute("aria-expanded", String(expanded));
-    this.animationStart = performance.now();
     this.sched.request(() => this.paint(this.diag.now()));
   };
 
@@ -671,7 +696,6 @@ export class Visual implements IVisual {
           const allExpanded = this.renderer.toggleMatrixGroup(groupKey);
           this.matrixToggleButton.textContent = allExpanded ? "Recolher matriz" : "Expandir matriz";
           this.matrixToggleButton.setAttribute("aria-expanded", String(allExpanded));
-          this.animationStart = performance.now();
           this.sched.request(() => this.paint(this.diag.now()));
           return;
         }
@@ -824,8 +848,10 @@ export class Visual implements IVisual {
     );
 
     this.settings.animation.slices = [
-      this.settings.animation.loop,
-      this.settings.animation.duration,
+      this.settings.animation.enabled,
+      ...(this.settings.animation.enabled.value
+        ? [this.settings.animation.loop, this.settings.animation.duration]
+        : []),
     ];
 
     const tableTypes: VisualType[] = ["table", "matrix", "ranking"];
@@ -836,7 +862,28 @@ export class Visual implements IVisual {
       "sortOrder",
       "showHeader",
       "showValues",
+      "showVerticalGrid",
+      "categoryHeader",
+      "valueHeader",
+      "headerBackground",
+      "headerTextColor",
+      "rowBackground",
+      "alternateRowBackground",
+      "categoryTextColor",
+      "gridColor",
+      "headerFontSize",
+      "categoryFontSize",
     ]);
+    if (type === "matrix") {
+      [
+        "showSubcategories",
+        "showGroupTotals",
+        "groupBackground",
+        "subcategoryTextColor",
+        "groupTextColor",
+        "subcategoryFontSize",
+      ].forEach((name) => tableNames.add(name));
+    }
     if (type === "ranking") tableNames.add("showRank");
     this.settings.table.slices = this.settings.table.slices.filter((slice) =>
       tableNames.has(slice.name),
@@ -847,7 +894,6 @@ export class Visual implements IVisual {
       "transparentBackground",
       "fontFamily",
       "fontSize",
-      "animation",
     ]);
     if (!style.useThemeColors.value) {
       ["fill", "background", "textColor"].forEach((name) => styleNames.add(name));
@@ -875,7 +921,6 @@ export class Visual implements IVisual {
       style.fontSize,
       style.lineWidth,
       style.markerSize,
-      style.animation,
     ].filter((slice) => styleNames.has(slice.name));
     this.settings.cards = [
       this.settings.general,

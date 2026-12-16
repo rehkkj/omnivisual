@@ -339,6 +339,11 @@ class LayoutCard extends formattingSettings.SimpleCard {
 class AnimationCard extends formattingSettings.SimpleCard {
   name = "animation";
   displayName = "Animação";
+  enabled = new formattingSettings.ToggleSwitch({
+    name: "enabled",
+    displayName: "Ativar animações",
+    value: true,
+  });
   loop = new formattingSettings.ToggleSwitch({
     name: "loop",
     displayName: "Animação contínua (loop)",
@@ -353,7 +358,7 @@ class AnimationCard extends formattingSettings.SimpleCard {
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 10000 },
     },
   });
-  slices = [this.loop, this.duration];
+  slices = [this.enabled, this.loop, this.duration];
 }
 
 class TableCard extends formattingSettings.SimpleCard {
@@ -399,6 +404,103 @@ class TableCard extends formattingSettings.SimpleCard {
     displayName: "Mostrar valores",
     value: true,
   });
+  showSubcategories = new formattingSettings.ToggleSwitch({
+    name: "showSubcategories",
+    displayName: "Mostrar subcategorias na matriz",
+    value: true,
+  });
+  showGroupTotals = new formattingSettings.ToggleSwitch({
+    name: "showGroupTotals",
+    displayName: "Mostrar totais dos grupos",
+    value: true,
+  });
+  showVerticalGrid = new formattingSettings.ToggleSwitch({
+    name: "showVerticalGrid",
+    displayName: "Divisão vertical entre colunas",
+    value: false,
+  });
+  categoryHeader = new formattingSettings.TextInput({
+    name: "categoryHeader",
+    displayName: "Texto do cabeçalho de categoria",
+    value: "Categoria",
+  });
+  valueHeader = new formattingSettings.TextInput({
+    name: "valueHeader",
+    displayName: "Texto do cabeçalho de valor",
+    value: "Valor",
+  });
+  headerBackground = new formattingSettings.ColorPicker({
+    name: "headerBackground",
+    displayName: "Fundo do cabeçalho",
+    value: { value: "#e8eef5" },
+  });
+  headerTextColor = new formattingSettings.ColorPicker({
+    name: "headerTextColor",
+    displayName: "Texto do cabeçalho",
+    value: { value: "#20364d" },
+  });
+  rowBackground = new formattingSettings.ColorPicker({
+    name: "rowBackground",
+    displayName: "Fundo das linhas",
+    value: { value: "#ffffff" },
+  });
+  alternateRowBackground = new formattingSettings.ColorPicker({
+    name: "alternateRowBackground",
+    displayName: "Fundo das linhas alternadas",
+    value: { value: "#f4f7fa" },
+  });
+  groupBackground = new formattingSettings.ColorPicker({
+    name: "groupBackground",
+    displayName: "Fundo dos grupos da matriz",
+    value: { value: "#eaf2f8" },
+  });
+  categoryTextColor = new formattingSettings.ColorPicker({
+    name: "categoryTextColor",
+    displayName: "Texto das categorias",
+    value: { value: "#26384a" },
+  });
+  subcategoryTextColor = new formattingSettings.ColorPicker({
+    name: "subcategoryTextColor",
+    displayName: "Texto das subcategorias",
+    value: { value: "#526579" },
+  });
+  groupTextColor = new formattingSettings.ColorPicker({
+    name: "groupTextColor",
+    displayName: "Texto dos grupos",
+    value: { value: "#17365d" },
+  });
+  gridColor = new formattingSettings.ColorPicker({
+    name: "gridColor",
+    displayName: "Cor das linhas divisórias",
+    value: { value: "#d5dee7" },
+  });
+  headerFontSize = new formattingSettings.NumUpDown({
+    name: "headerFontSize",
+    displayName: "Tamanho do cabeçalho (px)",
+    value: 12,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
+    },
+  });
+  categoryFontSize = new formattingSettings.NumUpDown({
+    name: "categoryFontSize",
+    displayName: "Tamanho das categorias (px)",
+    value: 12,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
+    },
+  });
+  subcategoryFontSize = new formattingSettings.NumUpDown({
+    name: "subcategoryFontSize",
+    displayName: "Tamanho das subcategorias (px)",
+    value: 11,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
+    },
+  });
   showRank = new formattingSettings.ToggleSwitch({
     name: "showRank",
     displayName: "Mostrar posição no ranking",
@@ -411,6 +513,23 @@ class TableCard extends formattingSettings.SimpleCard {
     this.sortOrder,
     this.showHeader,
     this.showValues,
+    this.showSubcategories,
+    this.showGroupTotals,
+    this.showVerticalGrid,
+    this.categoryHeader,
+    this.valueHeader,
+    this.headerBackground,
+    this.headerTextColor,
+    this.rowBackground,
+    this.alternateRowBackground,
+    this.groupBackground,
+    this.categoryTextColor,
+    this.subcategoryTextColor,
+    this.groupTextColor,
+    this.gridColor,
+    this.headerFontSize,
+    this.categoryFontSize,
+    this.subcategoryFontSize,
     this.showRank,
   ];
 }
@@ -486,11 +605,6 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
     items: markerSizeItems,
     value: markerSizeItems[1],
   });
-  animation = new formattingSettings.ToggleSwitch({
-    name: "animation",
-    displayName: "Animação suave",
-    value: true,
-  });
   fontFamily = new formattingSettings.ItemDropdown({
     name: "fontFamily",
     displayName: "Família da fonte",
@@ -521,7 +635,6 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
     this.fontSize,
     this.lineWidth,
     this.markerSize,
-    this.animation,
   ];
 }
 

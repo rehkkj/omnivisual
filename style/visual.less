@@ -148,3 +148,29 @@
     &__gallery { left: 6px; width: calc(100% - 12px); padding: 12px; }
   }
 }
+
+.omnivisual--compact {
+  .omnivisual__toolbar {
+    min-height: 32px;
+    gap: 5px;
+    padding: 3px 6px;
+  }
+  .omnivisual__label,
+  .omnivisual__help {
+    display: none;
+  }
+  .omnivisual__gallery-trigger {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .omnivisual__gallery {
+    top: 38px;
+    left: 5px;
+    width: calc(100% - 10px);
+    max-height: calc(100% - 44px);
+    padding: 10px;
+  }
+  .omnivisual__gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
