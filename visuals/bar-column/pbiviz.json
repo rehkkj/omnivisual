@@ -1,0 +1,25 @@
+{
+  "visual": {
+    "name": "OmniBarColumn",
+    "displayName": "OmniVisual — Colunas e barras",
+    "guid": "OmniBarColumn7c4e1a92f5",
+    "visualClassName": "Visual",
+    "version": "0.1.0.0",
+    "description": "Visual especializado de colunas e barras para Power BI.",
+    "supportUrl": "https://github.com/rehkkj/omnivisual/issues",
+    "gitHubUrl": "https://github.com/rehkkj/omnivisual"
+  },
+  "apiVersion": "5.11.0",
+  "author": {
+    "name": "OmniVisual BI Studio",
+    "email": "205036212+rehkkj@users.noreply.github.com"
+  },
+  "assets": {
+    "icon": "assets/icon.svg"
+  },
+  "externalJS": [],
+  "style": "style/visual.less",
+  "capabilities": "capabilities.json",
+  "dependencies": null,
+  "stringResources": []
+}

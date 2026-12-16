@@ -1,0 +1,161 @@
+{
+  "privileges": [],
+  "dataRoles": [
+    {
+      "name": "category",
+      "displayName": "Categoria",
+      "kind": "Grouping",
+      "preferredTypes": [
+        { "text": true },
+        { "numeric": true },
+        { "dateTime": true }
+      ]
+    },
+    {
+      "name": "series",
+      "displayName": "Série / legenda",
+      "kind": "Grouping"
+    },
+    {
+      "name": "value",
+      "displayName": "Valores",
+      "kind": "Measure",
+      "requiredTypes": [{ "numeric": true }]
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "conditions": [
+        {
+          "category": { "max": 1 },
+          "series": { "max": 1 },
+          "value": { "min": 1 }
+        }
+      ],
+      "categorical": {
+        "categories": {
+          "for": { "in": "category" },
+          "dataReductionAlgorithm": { "window": { "count": 30000 } }
+        },
+        "values": {
+          "group": {
+            "by": "series",
+            "select": [
+              { "for": { "in": "value" } }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "category": { "max": 1 },
+          "series": { "max": 1 },
+          "value": { "min": 1 }
+        }
+      ],
+      "categorical": {
+        "categories": {
+          "for": { "in": "category" },
+          "dataReductionAlgorithm": { "window": { "count": 30000 } }
+        },
+        "values": {
+          "select": [
+            { "for": { "in": "value" } }
+          ]
+        }
+      }
+    }
+  ],
+  "supportsHighlight": true,
+  "objects": {
+    "chart": {
+      "displayName": "Colunas e barras",
+      "properties": {
+        "orientation": {
+          "displayName": "Orientação",
+          "type": { "text": true }
+        },
+        "title": {
+          "displayName": "Título",
+          "type": { "text": true }
+        },
+        "showDataLabels": {
+          "displayName": "Rótulos de dados",
+          "type": { "bool": true }
+        },
+        "dataLabelColor": {
+          "displayName": "Cor dos rótulos",
+          "type": { "fill": { "solid": { "color": true } } }
+        },
+        "dataLabelPosition": {
+          "displayName": "Posição dos rótulos",
+          "type": { "text": true }
+        },
+        "dataLabelUnits": {
+          "displayName": "Unidades dos rótulos",
+          "type": { "text": true }
+        },
+        "dataLabelDecimals": {
+          "displayName": "Casas decimais",
+          "type": { "integer": true }
+        },
+        "dataLabelFontSize": {
+          "displayName": "Tamanho dos rótulos",
+          "type": { "numeric": true }
+        },
+        "dataLabelBackground": {
+          "displayName": "Fundo dos rótulos",
+          "type": { "bool": true }
+        },
+        "dataLabelBackgroundColor": {
+          "displayName": "Cor do fundo dos rótulos",
+          "type": { "fill": { "solid": { "color": true } } }
+        },
+        "fontFamily": {
+          "displayName": "Família da fonte",
+          "type": { "text": true }
+        },
+        "showGrid": {
+          "displayName": "Linhas de grade",
+          "type": { "bool": true }
+        },
+        "showLegend": {
+          "displayName": "Legenda",
+          "type": { "bool": true }
+        },
+        "scrollOverflow": {
+          "displayName": "Rolar para ver categorias adicionais",
+          "type": { "bool": true }
+        },
+        "barWidth": {
+          "displayName": "Largura das barras",
+          "type": { "numeric": true }
+        },
+        "barGap": {
+          "displayName": "Espaçamento",
+          "type": { "numeric": true }
+        },
+        "animationDuration": {
+          "displayName": "Duração da animação",
+          "type": { "numeric": true }
+        },
+        "animate": {
+          "displayName": "Animar entrada",
+          "type": { "bool": true }
+        },
+        "seriesColor": {
+          "displayName": "Cores das séries",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

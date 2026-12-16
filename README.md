@@ -2,6 +2,32 @@
 
 Visual personalizado para Power BI com foco em relatórios corporativos e executivos.
 
+## Pacotes de visuais
+
+O pacote original **OmniVisual BI Studio** continua disponível com seu GUID atual para
+preservar relatórios existentes. A separação em visuais especializados está sendo feita
+por famílias: `visuals/bar-column` já gera um visual independente de colunas e barras,
+com GUID próprio, mapeamento de dados e painel de formatação próprios. Os outros tipos
+continuam no visual legado até que cada família seja implementada e validada; eles ainda
+não são pacotes independentes.
+
+Divisão arquitetural planejada para os 21 tipos:
+
+| Família de pacote | Tipos agrupados | Situação |
+|---|---|---|
+| `bar-column` | Colunas e barras | Implementado nesta etapa |
+| `line-area` | Linhas e áreas | Ainda no visual legado |
+| `pie-donut` | Pizza e rosca | Ainda no visual legado |
+| `maps` | Mapa de pontos e mapas geográficos | Ainda no visual legado |
+| `table-matrix` | Tabela, matriz e ranking | Ainda no visual legado |
+| `scatter` | Dispersão | Ainda no visual legado |
+| `kpi-gauge` | KPI, medidor e bullet | Ainda no visual legado |
+| `funnel-waterfall` | Funil e cascata | Ainda no visual legado |
+| `statistical` | Pareto e histograma | Ainda no visual legado |
+| `treemap-radar-heatmap` | Treemap, radar e mapa de calor | Ainda no visual legado |
+
+Cada pacote novo usa identidade própria; o GUID do pacote legado não é reutilizado.
+
 ## O que mudou nesta reconstrução da experiência
 
 - Galeria visual de tipos de gráfico, com nome, finalidade e campos necessários.
@@ -56,6 +82,8 @@ Arraste os campos para os respectivos buckets do visual no painel de dados do Po
 
 O painel nativo de formatação do Power BI apresenta cartões expansíveis e opções contextuais, incluindo título/subtítulo, rótulos de dados (cor, posição, unidades, casas decimais e fundo), legenda, grade, cores, bordas, tipografia, espessura de linhas, marcadores, espaçamento/largura das barras e rolagem horizontal. As animações podem ser desativadas globalmente, executam efeitos próprios por tipo de gráfico e oferecem duração e loop configuráveis; tabelas, matrizes e rankings não animam operações de seleção ou expansão.
 
+O pacote independente `bar-column` aceita Categoria, uma ou mais medidas em Valores e uma dimensão opcional em Série/legenda. Usa mapeamento categórico agrupado, seleção do Power BI, tooltips, animação de entrada, orientações vertical/horizontal, layout rolável, rótulos configuráveis e redução representativa por intervalo para caber no canvas. Quando reduz pontos para exibição, informa a quantidade e preserva o maior valor absoluto de cada intervalo; há um limite explícito de 100.000 linhas buscadas por instância.
+
 Tabela, matriz e ranking oferecem altura de linha, largura da categoria, ordenação, cabeçalhos customizados, cores de cabeçalho/linhas/grupos, tipografia independente, linhas divisórias, exibição de subtotais e controle de subcategorias. Os textos longos são truncados com reticências em vez de comprimir a fonte. Na matriz, os grupos podem ser expandidos ou recolhidos pelo próprio rótulo ou pelo botão global. Gráficos com eixos têm títulos X/Y editáveis e controles para cor e tamanho dos rótulos; pizza/rosca têm modo de conteúdo dos rótulos e a rosca permite ajustar o furo.
 
 As opções exibidas são contextuais e limitadas ao que o renderer Canvas implementa. O Power BI controla dimensões e aparência dos controles do próprio painel de formatação; esse visual não consegue redimensionar os controles nativos do host. O modelo atual aceita uma medida principal (além dos papéis próprios de dispersão/mapa), portanto não oferece edição independente por série, regras DAX de formatação condicional ou os visuais nativos fora do catálogo. Os valores dos eixos vêm dos campos/medidas associados; os controles de eixo alteram apresentação e título, não os dados do modelo.
@@ -71,10 +99,12 @@ O repositório já inclui GitHub Actions:
 1. Envie o conteúdo desta pasta para a raiz do repositório GitHub.
 2. Faça `push` para `main` ou `master` (ou execute a ação manualmente em **Actions**).
 3. Abra a execução **Build OmniVisual BI Studio**.
-4. Ao final, baixe o artefato `OmniVisualBIStudio-pbiviz`.
-5. Extraia o artefato e importe o `.pbiviz` no Power BI Desktop em **Inserir > Mais visuais > Importar um visual de um arquivo**.
+4. Ao final, baixe o artefato `OmniVisualBIStudio-pbiviz`. Ele contém o pacote legado
+   e os pacotes especializados já implementados.
+5. Extraia o artefato e importe os `.pbiviz` desejados no Power BI Desktop em
+   **Inserir > Mais visuais > Importar um visual de um arquivo**.
 
-O workflow instala as dependências, executa os testes e empacota o visual com `pbiviz package`.
+O workflow instala as dependências, executa os testes e empacota o visual legado e cada workspace de visual especializado com `pbiviz package`.
 
 ## Desenvolvimento local (opcional)
 

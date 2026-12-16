@@ -2,10 +2,14 @@
   "name": "omnivisual-bi-studio",
   "version": "0.2.0",
   "private": true,
+  "workspaces": [
+    "visuals/*"
+  ],
   "description": "OmniVisual BI Studio — biblioteca executiva de visuais para Power BI",
   "scripts": {
     "start": "pbiviz start",
     "package": "pbiviz package",
+    "package:families": "npm run package --workspaces --if-present",
     "test": "vitest run",
     "bench": "vitest bench bench/reduce.bench.ts",
     "build": "pbiviz package"
