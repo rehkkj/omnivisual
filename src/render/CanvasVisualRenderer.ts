@@ -110,16 +110,6 @@ export interface CanvasVisualOptions {
   progress: number;
 }
 
-private formatAxisValue(value: number): string {
-  const absolute = Math.abs(value);
-  const compact = (divisor: number, suffix: string): string =>
-    `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value / divisor)} ${suffix}`;
-  if (absolute >= 1_000_000_000) return compact(1_000_000_000, "bi");
-  if (absolute >= 1_000_000) return compact(1_000_000, "mi");
-  if (absolute >= 10_000) return compact(1_000, "mil");
-  return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(value);
-}
-
 export interface CanvasVisualLayout extends Layout {
   mode: "category" | "row" | "point" | "sector" | "none";
   pointX?: Float32Array;
@@ -2263,6 +2253,16 @@ export class CanvasVisualRenderer {
     }
     const colors = ["#2f6fed", "#e76f51", "#2a9d8f", "#e9c46a", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316"];
     return colors[index % colors.length];
+  }
+
+  private formatAxisValue(value: number): string {
+    const absolute = Math.abs(value);
+    const compact = (divisor: number, suffix: string): string =>
+      `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value / divisor)} ${suffix}`;
+    if (absolute >= 1_000_000_000) return compact(1_000_000_000, "bi");
+    if (absolute >= 1_000_000) return compact(1_000_000, "mi");
+    if (absolute >= 10_000) return compact(1_000, "mil");
+    return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(value);
   }
 
   private drawGrid(
