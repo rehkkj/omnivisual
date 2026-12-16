@@ -114,18 +114,18 @@ export class Visual implements IVisual {
     if (!finite.length) return;
     const min = Math.min(0, ...finite);
     const max = Math.max(1, ...finite);
-    context.strokeStyle = foreground;
-    context.lineWidth = 2;
-    context.beginPath();
+    this.ctx.strokeStyle = foreground;
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
     let first = true;
     for (let i = 0; i < values.length; i++) {
       if (!Number.isFinite(values[i])) continue;
       const x = 50 + i * (w - 70) / Math.max(1, values.length - 1);
       const y = h - 34 - (values[i] - min) / (max - min) * (h - 74) * progress;
-      if (first) { context.moveTo(x, y); first = false; }
-      else context.lineTo(x, y);
+      if (first) { this.ctx.moveTo(x, y); first = false; }
+      else this.ctx.lineTo(x, y);
     }
-    context.stroke();
+    this.ctx.stroke();
 
     if (this.settings.chart.animate.value && this.progress < 1) {
       this.raf = requestAnimationFrame(this.render);

@@ -116,11 +116,11 @@ export class Visual implements IVisual {
       if (!Number.isFinite(values[i])) continue;
       const bw = Math.max(42, (w - 24) * (0.15 + 0.85 * values[i] / max) * progress);
       const bh = Math.max(42, (h - 64) * (0.15 + 0.85 * values[i] / max) * progress);
-      context.fillStyle = ["#075a8f", "#2f6fed", "#e5b72f", "#2a9d8f"][i % 4];
-      context.fillRect(x, y, Math.min(w - x - 12, bw), Math.min(h - y - 12, bh));
+      this.ctx.fillStyle = ["#075a8f", "#2f6fed", "#e5b72f", "#2a9d8f"][i % 4];
+      this.ctx.fillRect(x, y, Math.min(w - x - 12, bw), Math.min(h - y - 12, bh));
       if (showLabels) {
-        context.fillStyle = "#fff";
-        context.fillText(categories[i] || "", x + 6, y + 18);
+        this.ctx.fillStyle = "#fff";
+        this.ctx.fillText(categories[i] || "", x + 6, y + 18);
       }
       x += bw + 6;
       if (x > w - 80) { x = 12; y += bh + 6; if (y > h - 50) y = 44; }

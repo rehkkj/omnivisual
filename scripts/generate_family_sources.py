@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 
@@ -349,7 +350,7 @@ for dir_name, label, kind in FAMILIES:
     source_dir = package_dir / "src"
     source_dir.mkdir(parents=True, exist_ok=True)
     source = TEMPLATE.replace("__DIR__", dir_name).replace("__LABEL__", label)
-    source = source.replace("__DRAW__", DRAW[kind])
+    source = source.replace("__DRAW__", DRAW[kind]).replace("context.", "this.ctx.")
     (source_dir / "visual.ts").write_text(source, encoding="utf-8")
     test_dir = package_dir / "tests"
     test_dir.mkdir(parents=True, exist_ok=True)
@@ -368,3 +369,29 @@ for dir_name, label, kind in FAMILIES:
 
 for path in (ROOT / "visuals").glob("*/*.json"):
     path.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8")
+
+for dir_name, _label, _kind in FAMILIES:
+    package_dir = ROOT / "visuals" / dir_name
+    package_path = package_dir / "package.json"
+    package = json.loads(package_path.read_text(encoding="utf-8-sig"))
+    package["dependencies"] = {
+        "powerbi-visuals-api": "5.11.0",
+        "powerbi-visuals-utils-formattingmodel": "6.0.4",
+    }
+    package["devDependencies"] = {
+        "typescript": "5.4.5",
+        "vitest": "1.6.1",
+    }
+    package_path.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    capabilities_path = package_dir / "capabilities.json"
+    capabilities = json.loads(capabilities_path.read_text(encoding="utf-8-sig"))
+    capabilities["supportsHighlight"] = True
+    capabilities["supportsKeyboardFocus"] = True
+    capabilities["supportsMultiVisualSelection"] = True
+    capabilities["supportsLandingPage"] = True
+    capabilities["supportsEmptyDataView"] = True
+    capabilities_path.write_text(
+        json.dumps(capabilities, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )

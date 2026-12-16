@@ -116,18 +116,18 @@ export class Visual implements IVisual {
     for (let i = 0; i < values.length; i++) {
       if (!Number.isFinite(values[i]) || values[i] <= 0) continue;
       const next = angle + values[i] / Math.max(1, total) * Math.PI * 2;
-      context.beginPath();
-      context.moveTo(cx, cy);
-      context.arc(cx, cy, r * progress, angle, next);
-      context.closePath();
-      context.fillStyle = colors[i % colors.length];
-      context.fill();
+      this.ctx.beginPath();
+      this.ctx.moveTo(cx, cy);
+      this.ctx.arc(cx, cy, r * progress, angle, next);
+      this.ctx.closePath();
+      this.ctx.fillStyle = colors[i % colors.length];
+      this.ctx.fill();
       angle = next;
     }
     if (showLabels) {
-      context.textAlign = "center";
-      context.fillStyle = foreground;
-      context.fillText(format(total), cx, cy + 12);
+      this.ctx.textAlign = "center";
+      this.ctx.fillStyle = foreground;
+      this.ctx.fillText(format(total), cx, cy + 12);
     }
 
     if (this.settings.chart.animate.value && this.progress < 1) {

@@ -1,148 +1,150 @@
 {
-    "privileges":  [
-
-                   ],
-    "dataRoles":  [
-                      {
-                          "name":  "category",
-                          "displayName":  "Categoria",
-                          "kind":  "Grouping"
-                      },
-                      {
-                          "name":  "series",
-                          "displayName":  "Série",
-                          "kind":  "Grouping"
-                      },
-                      {
-                          "name":  "value",
-                          "displayName":  "Valor",
-                          "kind":  "Measure",
-                          "requiredTypes":  [
-                                                {
-                                                    "numeric":  true
-                                                }
-                                            ]
-                      },
-                      {
-                          "name":  "xMeasure",
-                          "displayName":  "Eixo X",
-                          "kind":  "Measure",
-                          "requiredTypes":  [
-                                                {
-                                                    "numeric":  true
-                                                }
-                                            ]
-                      },
-                      {
-                          "name":  "yMeasure",
-                          "displayName":  "Eixo Y",
-                          "kind":  "Measure",
-                          "requiredTypes":  [
-                                                {
-                                                    "numeric":  true
-                                                }
-                                            ]
-                      },
-                      {
-                          "name":  "latitude",
-                          "displayName":  "Latitude",
-                          "kind":  "Measure"
-                      },
-                      {
-                          "name":  "longitude",
-                          "displayName":  "Longitude",
-                          "kind":  "Measure"
-                      },
-                      {
-                          "name":  "target",
-                          "displayName":  "Meta",
-                          "kind":  "Measure"
-                      }
-                  ],
-    "dataViewMappings":  [
-                             {
-                                 "categorical":  {
-                                                     "categories":  {
-                                                                        "for":  {
-                                                                                    "in":  "category"
-                                                                                },
-                                                                        "dataReductionAlgorithm":  {
-                                                                                                       "window":  {
-                                                                                                                      "count":  30000
-                                                                                                                  }
-                                                                                                   }
-                                                                    },
-                                                     "values":  {
-                                                                    "group":  {
-                                                                                  "by":  "series",
-                                                                                  "select":  [
-                                                                                                 {
-                                                                                                     "for":  {
-                                                                                                                 "in":  "value"
-                                                                                                             }
-                                                                                                 }
-                                                                                             ]
-                                                                              }
-                                                                }
-                                                 }
-                             }
-                         ],
-    "supportsHighlight":  true,
-    "objects":  {
-                    "chart":  {
-                                  "displayName":  "Pizza e rosca",
-                                  "properties":  {
-                                                     "title":  {
-                                                                   "displayName":  "Título",
-                                                                   "type":  {
-                                                                                "text":  true
-                                                                            }
-                                                               },
-                                                     "showLabels":  {
-                                                                        "displayName":  "Rótulos",
-                                                                        "type":  {
-                                                                                     "bool":  true
-                                                                                 }
-                                                                    },
-                                                     "showLegend":  {
-                                                                        "displayName":  "Legenda",
-                                                                        "type":  {
-                                                                                     "bool":  true
-                                                                                 }
-                                                                    },
-                                                     "foreground":  {
-                                                                        "displayName":  "Cor principal",
-                                                                        "type":  {
-                                                                                     "fill":  {
-                                                                                                  "solid":  {
-                                                                                                                "color":  true
-                                                                                                            }
-                                                                                              }
-                                                                                 }
-                                                                    },
-                                                     "background":  {
-                                                                        "displayName":  "Fundo",
-                                                                        "type":  {
-                                                                                     "fill":  {
-                                                                                                  "solid":  {
-                                                                                                                "color":  true
-                                                                                                            }
-                                                                                              }
-                                                                                 }
-                                                                    },
-                                                     "fontFamily":  {
-                                                                        "displayName":  "Família da fonte",
-                                                                        "type":  {
-                                                                                     "text":  true
-                                                                                 }
-                                                                    },
-                                                     "animate":  {
-                                                                     "displayName":  "Animar entrada",
-                                                                     "type":  {
-                                                                                  "bool":  true
-                                                                              }
-                                                                 }
-                                                 }
-                              }
+  "privileges": [],
+  "dataRoles": [
+    {
+      "name": "category",
+      "displayName": "Categoria",
+      "kind": "Grouping"
+    },
+    {
+      "name": "series",
+      "displayName": "Série",
+      "kind": "Grouping"
+    },
+    {
+      "name": "value",
+      "displayName": "Valor",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "xMeasure",
+      "displayName": "Eixo X",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "yMeasure",
+      "displayName": "Eixo Y",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "latitude",
+      "displayName": "Latitude",
+      "kind": "Measure"
+    },
+    {
+      "name": "longitude",
+      "displayName": "Longitude",
+      "kind": "Measure"
+    },
+    {
+      "name": "target",
+      "displayName": "Meta",
+      "kind": "Measure"
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "categorical": {
+        "categories": {
+          "for": {
+            "in": "category"
+          },
+          "dataReductionAlgorithm": {
+            "window": {
+              "count": 30000
+            }
+          }
+        },
+        "values": {
+          "group": {
+            "by": "series",
+            "select": [
+              {
+                "for": {
+                  "in": "value"
                 }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "supportsHighlight": true,
+  "objects": {
+    "chart": {
+      "displayName": "Pizza e rosca",
+      "properties": {
+        "title": {
+          "displayName": "Título",
+          "type": {
+            "text": true
+          }
+        },
+        "showLabels": {
+          "displayName": "Rótulos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showLegend": {
+          "displayName": "Legenda",
+          "type": {
+            "bool": true
+          }
+        },
+        "foreground": {
+          "displayName": "Cor principal",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "background": {
+          "displayName": "Fundo",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "fontFamily": {
+          "displayName": "Família da fonte",
+          "type": {
+            "text": true
+          }
+        },
+        "animate": {
+          "displayName": "Animar entrada",
+          "type": {
+            "bool": true
+          }
+        }
+      }
+    }
+  },
+  "supportsKeyboardFocus": true,
+  "supportsMultiVisualSelection": true,
+  "supportsLandingPage": true,
+  "supportsEmptyDataView": true
 }

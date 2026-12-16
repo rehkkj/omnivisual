@@ -111,22 +111,22 @@ export class Visual implements IVisual {
     
     const left = 14;
     const rowHeight = Math.max(28, Math.min(44, (h - 48) / Math.max(1, values.length)));
-    context.fillStyle = "#e8eef5";
-    context.fillRect(left, 14, w - left * 2, rowHeight);
-    context.fillStyle = "#17365d";
-    context.textAlign = "left";
-    context.fillText("Categoria", left + 8, 14 + rowHeight / 2);
-    context.textAlign = "right";
-    context.fillText("Valor", w - left - 8, 14 + rowHeight / 2);
+    this.ctx.fillStyle = "#e8eef5";
+    this.ctx.fillRect(left, 14, w - left * 2, rowHeight);
+    this.ctx.fillStyle = "#17365d";
+    this.ctx.textAlign = "left";
+    this.ctx.fillText("Categoria", left + 8, 14 + rowHeight / 2);
+    this.ctx.textAlign = "right";
+    this.ctx.fillText("Valor", w - left - 8, 14 + rowHeight / 2);
     for (let i = 0; i < values.length && 14 + (i + 1) * rowHeight < h; i++) {
       const y = 14 + (i + 1) * rowHeight;
-      context.fillStyle = i % 2 ? "#f4f7fa" : "#ffffff";
-      context.fillRect(left, y, w - left * 2, rowHeight);
-      context.fillStyle = "#26384a";
-      context.textAlign = "left";
-      context.fillText(categories[i] || "", left + 8, y + rowHeight / 2);
-      context.textAlign = "right";
-      context.fillText(format(values[i]), w - left - 8, y + rowHeight / 2);
+      this.ctx.fillStyle = i % 2 ? "#f4f7fa" : "#ffffff";
+      this.ctx.fillRect(left, y, w - left * 2, rowHeight);
+      this.ctx.fillStyle = "#26384a";
+      this.ctx.textAlign = "left";
+      this.ctx.fillText(categories[i] || "", left + 8, y + rowHeight / 2);
+      this.ctx.textAlign = "right";
+      this.ctx.fillText(format(values[i]), w - left - 8, y + rowHeight / 2);
     }
 
     if (this.settings.chart.animate.value && this.progress < 1) {

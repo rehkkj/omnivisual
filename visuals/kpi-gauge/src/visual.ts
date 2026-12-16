@@ -110,15 +110,15 @@ export class Visual implements IVisual {
     this.ctx.fillText(title || "KPI e medidores", 12, 20);
     
     const sum = values.reduce((s, v) => s + (Number.isFinite(v) ? v : 0), 0) * progress;
-    context.textAlign = "center";
-    context.fillStyle = foreground;
-    context.font = "600 38px " + font;
-    context.fillText(format(sum), w / 2, h / 2);
-    context.font = "14px " + font;
-    context.fillText(title || "Indicador", w / 2, h / 2 - 48);
+    this.ctx.textAlign = "center";
+    this.ctx.fillStyle = foreground;
+    this.ctx.font = "600 38px " + font;
+    this.ctx.fillText(format(sum), w / 2, h / 2);
+    this.ctx.font = "14px " + font;
+    this.ctx.fillText(title || "Indicador", w / 2, h / 2 - 48);
     if (Number.isFinite(target)) {
-      context.font = "12px " + font;
-      context.fillText("Meta: " + format(target), w / 2, h / 2 + 36);
+      this.ctx.font = "12px " + font;
+      this.ctx.fillText("Meta: " + format(target), w / 2, h / 2 + 36);
     }
 
     if (this.settings.chart.animate.value && this.progress < 1) {

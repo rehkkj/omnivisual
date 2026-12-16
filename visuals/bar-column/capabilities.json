@@ -7,8 +7,7 @@
       "kind": "Grouping",
       "preferredTypes": [
         { "text": true },
-        { "numeric": true },
-        { "dateTime": true }
+        { "numeric": true }
       ]
     },
     {
@@ -69,6 +68,10 @@
     }
   ],
   "supportsHighlight": true,
+  "supportsKeyboardFocus": true,
+  "supportsMultiVisualSelection": true,
+  "supportsLandingPage": true,
+  "supportsEmptyDataView": true,
   "objects": {
     "chart": {
       "displayName": "Colunas e barras",

@@ -109,22 +109,22 @@ export class Visual implements IVisual {
     this.ctx.textAlign = "left";
     this.ctx.fillText(title || "Mapas geograficos", 12, 20);
     
-    context.strokeStyle = "#b8c7d5";
+    this.ctx.strokeStyle = "#b8c7d5";
     for (let i = 1; i < 8; i++) {
-      context.beginPath(); context.moveTo(i * w / 8, 0); context.lineTo(i * w / 8, h); context.stroke();
-      context.beginPath(); context.moveTo(0, i * h / 8); context.lineTo(w, i * h / 8); context.stroke();
+      this.ctx.beginPath(); this.ctx.moveTo(i * w / 8, 0); this.ctx.lineTo(i * w / 8, h); this.ctx.stroke();
+      this.ctx.beginPath(); this.ctx.moveTo(0, i * h / 8); this.ctx.lineTo(w, i * h / 8); this.ctx.stroke();
     }
     for (let i = 0; i < latitude.length; i++) {
       if (!Number.isFinite(latitude[i]) || !Number.isFinite(longitude[i])) continue;
       const x = (longitude[i] + 180) / 360 * w;
       const y = (90 - latitude[i]) / 180 * h;
       const r = Math.max(4, Math.min(20, Math.sqrt(Math.max(0, values[i] || 0)) * 2 * progress));
-      context.beginPath();
-      context.arc(x, y, r, 0, Math.PI * 2);
-      context.fillStyle = foreground;
-      context.globalAlpha = 0.72;
-      context.fill();
-      context.globalAlpha = 1;
+      this.ctx.beginPath();
+      this.ctx.arc(x, y, r, 0, Math.PI * 2);
+      this.ctx.fillStyle = foreground;
+      this.ctx.globalAlpha = 0.72;
+      this.ctx.fill();
+      this.ctx.globalAlpha = 1;
     }
 
     if (this.settings.chart.animate.value && this.progress < 1) {

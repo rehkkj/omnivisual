@@ -116,12 +116,12 @@ export class Visual implements IVisual {
       if (!Number.isFinite(values[i])) continue;
       const bw = (w - 64) / values.length * 0.72;
       const bh = values[i] / max * (h - 64) * progress;
-      context.fillStyle = foreground;
-      context.fillRect(48 + i * (w - 64) / values.length, h - 34 - bh, bw, bh);
+      this.ctx.fillStyle = foreground;
+      this.ctx.fillRect(48 + i * (w - 64) / values.length, h - 34 - bh, bw, bh);
       if (showLabels) {
-        context.fillStyle = foreground;
-        context.textAlign = "center";
-        context.fillText(format(values[i]), 48 + i * (w - 64) / values.length + bw / 2, h - 38 - bh);
+        this.ctx.fillStyle = foreground;
+        this.ctx.textAlign = "center";
+        this.ctx.fillText(format(values[i]), 48 + i * (w - 64) / values.length + bw / 2, h - 38 - bh);
       }
     }
 

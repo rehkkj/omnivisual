@@ -114,12 +114,12 @@ export class Visual implements IVisual {
     for (let i = 0; i < finite.length; i++) {
       const bw = finite[i].v / max * (w - 80) * progress;
       const y = 38 + i * Math.max(28, (h - 78) / Math.max(1, finite.length));
-      context.fillStyle = i % 2 ? "#2f6fed" : "#075a8f";
-      context.fillRect((w - bw) / 2, y, bw, Math.max(12, (h - 78) / Math.max(1, finite.length) - 8));
+      this.ctx.fillStyle = i % 2 ? "#2f6fed" : "#075a8f";
+      this.ctx.fillRect((w - bw) / 2, y, bw, Math.max(12, (h - 78) / Math.max(1, finite.length) - 8));
       if (showLabels) {
-        context.fillStyle = "#fff";
-        context.textAlign = "center";
-        context.fillText(finite[i].c + " — " + format(finite[i].v), w / 2, y + 12);
+        this.ctx.fillStyle = "#fff";
+        this.ctx.textAlign = "center";
+        this.ctx.fillText(finite[i].c + " — " + format(finite[i].v), w / 2, y + 12);
       }
     }
 

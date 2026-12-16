@@ -4,5 +4,13 @@
   "private": true,
   "scripts": {
     "package": "pbiviz package"
+  },
+  "dependencies": {
+    "powerbi-visuals-api": "5.11.0",
+    "powerbi-visuals-utils-formattingmodel": "6.0.4"
+  },
+  "devDependencies": {
+    "typescript": "5.4.5",
+    "vitest": "1.6.1"
   }
 }

@@ -119,10 +119,10 @@ export class Visual implements IVisual {
     for (const point of finite) {
       const x = 50 + (point.x - minX) / (maxX - minX) * (w - 70);
       const y = h - 34 - (point.y - minY) / (maxY - minY) * (h - 74) * progress;
-      context.beginPath();
-      context.arc(x, y, 5, 0, Math.PI * 2);
-      context.fillStyle = foreground;
-      context.fill();
+      this.ctx.beginPath();
+      this.ctx.arc(x, y, 5, 0, Math.PI * 2);
+      this.ctx.fillStyle = foreground;
+      this.ctx.fill();
     }
 
     if (this.settings.chart.animate.value && this.progress < 1) {

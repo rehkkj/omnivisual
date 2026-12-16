@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  legacy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,14 +26,51 @@ jobs:
         run: npm test
       - name: Validate package metadata
         run: npm run validate:packages
-      - name: Package Power BI visual
-        run: npm run package && npm run package:families
+      - name: Package legacy Power BI visual
+        run: npm run package
       - name: Upload installable visuals
         uses: actions/upload-artifact@v4
         with:
           name: OmniVisualBIStudio-pbiviz
-          path: |
-            dist/*.pbiviz
-            visuals/*/dist/*.pbiviz
+          path: dist/*.pbiviz
+          if-no-files-found: error
+          retention-days: 30
+
+  families:
+    needs: legacy
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        family:
+          - bar-column
+          - line-area
+          - pie-donut
+          - maps
+          - table-matrix
+          - scatter
+          - kpi-gauge
+          - funnel-waterfall
+          - statistical
+          - treemap-radar-heatmap
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install root dependencies
+        run: npm install
+      - name: Validate package metadata
+        run: npm run validate:packages
+      - name: Package family
+        working-directory: visuals/${{ matrix.family }}
+        run: npm install && npm run package
+      - name: Upload family package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.family }}-pbiviz
+          path: visuals/${{ matrix.family }}/dist/*.pbiviz
           if-no-files-found: error
           retention-days: 30
