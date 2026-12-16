@@ -1,0 +1,4 @@
+{
+  "compilerOptions": {"allowJs": false,"strict": true,"strictNullChecks": false,"target": "es2022","sourceMap": true,"outDir": "./.tmp/build/","moduleResolution": "node","declaration": true,"lib": ["es2022","dom"]},
+  "files": ["./src/visual.ts"]
+}

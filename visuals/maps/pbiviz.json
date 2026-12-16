@@ -1,0 +1,29 @@
+{
+    "visual":  {
+                   "name":  "OmniMap",
+                   "displayName":  "OmniVisual — Mapas",
+                   "guid":  "OmniMaps92d7b4a65",
+                   "visualClassName":  "Visual",
+                   "version":  "0.1.0.0",
+                   "description":  "Mapas geográficos",
+                   "supportUrl":  "https://github.com/rehkkj/omnivisual/issues",
+                   "gitHubUrl":  "https://github.com/rehkkj/omnivisual"
+               },
+    "apiVersion":  "5.11.0",
+    "author":  {
+                   "name":  "OmniVisual BI Studio",
+                   "email":  "205036212+rehkkj@users.noreply.github.com"
+               },
+    "assets":  {
+                   "icon":  "assets/icon.svg"
+               },
+    "externalJS":  [
+
+                   ],
+    "style":  "style/visual.less",
+    "capabilities":  "capabilities.json",
+    "dependencies":  null,
+    "stringResources":  [
+
+                        ]
+}

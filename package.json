@@ -10,6 +10,7 @@
     "start": "pbiviz start",
     "package": "pbiviz package",
     "package:families": "npm run package --workspaces --if-present",
+    "validate:packages": "node scripts/validate-packages.mjs",
     "test": "vitest run",
     "bench": "vitest bench bench/reduce.bench.ts",
     "build": "pbiviz package"

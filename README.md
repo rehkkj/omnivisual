@@ -5,26 +5,26 @@ Visual personalizado para Power BI com foco em relatórios corporativos e execut
 ## Pacotes de visuais
 
 O pacote original **OmniVisual BI Studio** continua disponível com seu GUID atual para
-preservar relatórios existentes. A separação em visuais especializados está sendo feita
-por famílias: `visuals/bar-column` já gera um visual independente de colunas e barras,
-com GUID próprio, mapeamento de dados e painel de formatação próprios. Os outros tipos
-continuam no visual legado até que cada família seja implementada e validada; eles ainda
-não são pacotes independentes.
+preservar relatórios existentes. A biblioteca agora possui uma pasta independente para
+cada uma das dez famílias: o visual legado permanece compatível e nove novas famílias
+receberam pacotes próprios. Os pacotes especializados são presentes no código e no
+workflow, mas alguns continuam limitados a implementações básicas até que a compilação
+e validação no Power BI sejam realizadas.
 
 Divisão arquitetural planejada para os 21 tipos:
 
 | Família de pacote | Tipos agrupados | Situação |
 |---|---|---|
-| `bar-column` | Colunas e barras | Implementado nesta etapa |
-| `line-area` | Linhas e áreas | Ainda no visual legado |
-| `pie-donut` | Pizza e rosca | Ainda no visual legado |
-| `maps` | Mapa de pontos e mapas geográficos | Ainda no visual legado |
-| `table-matrix` | Tabela, matriz e ranking | Ainda no visual legado |
-| `scatter` | Dispersão | Ainda no visual legado |
-| `kpi-gauge` | KPI, medidor e bullet | Ainda no visual legado |
-| `funnel-waterfall` | Funil e cascata | Ainda no visual legado |
-| `statistical` | Pareto e histograma | Ainda no visual legado |
-| `treemap-radar-heatmap` | Treemap, radar e mapa de calor | Ainda no visual legado |
+| `bar-column` | Colunas e barras | Pacote especializado implementado |
+| `line-area` | Linhas e áreas | Pacote especializado básico criado |
+| `pie-donut` | Pizza e rosca | Pacote especializado básico criado |
+| `maps` | Mapa de pontos e mapas geográficos | Pacote especializado local criado |
+| `table-matrix` | Tabela, matriz e ranking | Pacote especializado básico criado |
+| `scatter` | Dispersão | Pacote especializado básico criado |
+| `kpi-gauge` | KPI, medidor e bullet | Pacote especializado básico criado |
+| `funnel-waterfall` | Funil e cascata | Pacote especializado básico criado |
+| `statistical` | Pareto e histograma | Pacote especializado básico criado |
+| `treemap-radar-heatmap` | Treemap, radar e mapa de calor | Pacote especializado básico criado |
 
 Cada pacote novo usa identidade própria; o GUID do pacote legado não é reutilizado.
 
@@ -135,3 +135,6 @@ O pacote será gerado em `dist/`.
 - `src/settings.ts`: propriedades de formatação.
 - `capabilities.json`: papéis e mapeamento dos campos.
 - `.github/workflows/build.yml`: empacotamento automatizado.
+- `docs/traceability.md`: rastreabilidade dos recursos originais.
+- `docs/acceptance.md`: matriz individual de pacotes e validação.
+- `docs/power-bi-validation.md`: roteiro de validação no Power BI Desktop.
