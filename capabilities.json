@@ -182,6 +182,50 @@
             "integer": true
           }
         },
+        "titleColor": {
+          "displayName": "Cor do título",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "titleBold": {
+          "displayName": "Negrito no título",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleItalic": {
+          "displayName": "Itálico no título",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleUnderline": {
+          "displayName": "Sublinhado no título",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleBackground": {
+          "displayName": "Fundo do título",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleBackgroundColor": {
+          "displayName": "Cor do fundo do título",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
         "subtitleSize": {
           "displayName": "Tamanho do subtítulo",
           "type": {
@@ -349,6 +393,12 @@
           "displayName": "Espessura das linhas",
           "type": {
             "integer": true
+          }
+        },
+        "lineStyle": {
+          "displayName": "Estilo da linha",
+          "type": {
+            "text": true
           }
         },
         "markerSize": {
@@ -593,10 +643,40 @@
             "integer": true
           }
         },
+        "categoryLabelRotation": {
+          "displayName": "Rotação dos rótulos de categoria",
+          "type": {
+            "text": true
+          }
+        },
         "titleFontSize": {
           "displayName": "Tamanho dos títulos dos eixos",
           "type": {
             "integer": true
+          }
+        },
+        "labelBold": {
+          "displayName": "Negrito nos rótulos",
+          "type": {
+            "bool": true
+          }
+        },
+        "labelItalic": {
+          "displayName": "Itálico nos rótulos",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleBold": {
+          "displayName": "Negrito nos títulos dos eixos",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleItalic": {
+          "displayName": "Itálico nos títulos dos eixos",
+          "type": {
+            "bool": true
           }
         }
       }
@@ -615,12 +695,40 @@
           "type": {
             "integer": true
           }
+        },
+        "legendPosition": {
+          "displayName": "Posição da legenda",
+          "type": {
+            "text": true
+          }
+        },
+        "legendColor": {
+          "displayName": "Cor do texto da legenda",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "legendFontSize": {
+          "displayName": "Tamanho do texto da legenda",
+          "type": {
+            "integer": true
+          }
         }
       }
     },
     "dataLabels": {
       "displayName": "Estilo dos rótulos de dados",
       "properties": {
+        "enabled": {
+          "displayName": "Mostrar rótulos de dados",
+          "type": {
+            "bool": true
+          }
+        },
         "color": {
           "displayName": "Cor do texto",
           "type": {
@@ -669,6 +777,18 @@
           "displayName": "Tamanho do texto",
           "type": {
             "integer": true
+          }
+        },
+        "bold": {
+          "displayName": "Negrito",
+          "type": {
+            "bool": true
+          }
+        },
+        "italic": {
+          "displayName": "Itálico",
+          "type": {
+            "bool": true
           }
         }
       }

@@ -5,6 +5,7 @@ import DataViewValueColumn = powerbi.DataViewValueColumn;
 
 export interface Model {
   category: DataViewCategoryColumn | null;
+  categoryLevels: DataViewCategoryColumn[];
   subcategory: DataViewCategoryColumn | null;
   values: Float64Array;
   highlights: Float64Array | null;
@@ -62,7 +63,11 @@ export function buildModel(dv: DataView | undefined): Model | null {
   const valueColumns = categorical?.values;
   if (!valueColumns) return null;
 
-  const category = findCategory(categories, "category") ?? categories[0] ?? null;
+  const matchingCategoryLevels = categories.filter((column) => column.source.roles?.category);
+  const category = matchingCategoryLevels[0] ?? categories[0] ?? null;
+  const categoryLevels = matchingCategoryLevels.length > 0
+    ? matchingCategoryLevels
+    : category ? [category] : [];
   const subcategory = findCategory(categories, "subcategory");
   const measure = findValueColumn(valueColumns, "measure") ?? valueColumns[0] ?? null;
   const xColumn = findValueColumn(valueColumns, "xMeasure");
@@ -76,6 +81,7 @@ export function buildModel(dv: DataView | undefined): Model | null {
 
   return {
     category,
+    categoryLevels,
     subcategory,
     values: outputValues,
     highlights: toNumbersFromValues(valueColumn.highlights),

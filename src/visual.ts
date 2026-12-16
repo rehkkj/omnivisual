@@ -154,6 +154,12 @@ export class Visual implements IVisual {
     const previousAnimationDuration = this.settings.animation.duration.value;
 
     this.settings = this.fmtService.populateFormattingSettingsModel(VisualSettings, dv);
+    const formattingObjects = dv?.metadata?.objects;
+    const newDataLabelsEnabled = formattingObjects?.["dataLabels"]?.["enabled"];
+    const legacyDataLabelsEnabled = formattingObjects?.["display"]?.["dataLabels"];
+    if (typeof newDataLabelsEnabled !== "boolean" && typeof legacyDataLabelsEnabled === "boolean") {
+      this.settings.dataLabels.enabled.value = legacyDataLabelsEnabled;
+    }
     this.toolbar.style.display = this.settings.display.showToolbar.value ? "" : "none";
     const viewportWidth = Math.max(1, Math.floor(options.viewport.width));
     const viewportHeight = Math.max(1, Math.floor(options.viewport.height));
@@ -335,23 +341,34 @@ export class Visual implements IVisual {
       borderWidth: Number(this.settings.visualStyle.borderWidth.value.value),
       cornerRadius: Number(this.settings.visualStyle.cornerRadius.value.value),
       lineWidth: Number(this.settings.visualStyle.lineWidth.value.value),
+      lineStyle: String(this.settings.visualStyle.lineStyle.value.value),
       markerSize: Number(this.settings.visualStyle.markerSize.value.value),
-      title: this.settings.display.title.value,
+      title: this.settings.display.title.value.trim() || this.defaultTitle(),
       subtitle: this.settings.display.subtitle.value,
       showTitle: this.settings.display.showTitle.value,
       showSubtitle: this.settings.display.showSubtitle.value,
       titleAlignment: String(this.settings.display.titleAlignment.value.value),
       titleSize: Number(this.settings.display.titleSize.value),
+      titleColor: this.settings.visualStyle.useThemeColors.value
+        ? this.fg
+        : this.settings.display.titleColor.value.value,
+      titleBold: this.settings.display.titleBold.value,
+      titleItalic: this.settings.display.titleItalic.value,
+      titleUnderline: this.settings.display.titleUnderline.value,
+      titleBackground: this.settings.display.titleBackground.value,
+      titleBackgroundColor: this.settings.display.titleBackgroundColor.value.value,
       subtitleSize: Number(this.settings.display.subtitleSize.value),
       showFieldGuide: this.settings.display.showFieldGuide.value,
       showInfo: this.settings.display.showInfo.value,
-      dataLabels: this.settings.display.dataLabels.value,
+      dataLabels: this.settings.dataLabels.enabled.value,
       formatDataLabel: this.dataLabelFmt,
       dataLabelColor: this.settings.dataLabels.color.value.value,
       dataLabelPosition: String(this.settings.dataLabels.position.value.value),
       dataLabelShowBackground: this.settings.dataLabels.showBackground.value,
       dataLabelBackground: this.settings.dataLabels.background.value.value,
       dataLabelFontSize: Number(this.settings.dataLabels.fontSize.value),
+      dataLabelBold: this.settings.dataLabels.bold.value,
+      dataLabelItalic: this.settings.dataLabels.italic.value,
       barWidth: Number(this.settings.layout.barWidth.value),
       barSpacing: Number(this.settings.layout.barSpacing.value),
       selectionProgress,
@@ -391,10 +408,12 @@ export class Visual implements IVisual {
           ? this.model?.measureName ?? ""
           : type === "scatter"
             ? this.model?.xMeasureName ?? ""
-            : String(this.model?.category?.source.displayName ?? "")),
+            : this.model?.categoryLevels.map((column) => column.source.displayName).join(" / ") ??
+              String(this.model?.category?.source.displayName ?? "")),
       yAxisTitle: this.settings.axes.yAxisTitle.value.trim() ||
         (type === "bar"
-          ? String(this.model?.category?.source.displayName ?? "")
+          ? this.model?.categoryLevels.map((column) => column.source.displayName).join(" / ") ??
+            String(this.model?.category?.source.displayName ?? "")
           : type === "scatter"
             ? this.model?.yMeasureName ?? ""
             : this.model?.measureName ?? ""),
@@ -402,9 +421,17 @@ export class Visual implements IVisual {
         ? this.fg
         : this.settings.axes.labelColor.value.value,
       axisLabelFontSize: Number(this.settings.axes.labelFontSize.value),
+      categoryLabelRotation: String(this.settings.axes.categoryLabelRotation.value.value),
       axisTitleFontSize: Number(this.settings.axes.titleFontSize.value),
+      axisLabelBold: this.settings.axes.labelBold.value,
+      axisLabelItalic: this.settings.axes.labelItalic.value,
+      axisTitleBold: this.settings.axes.titleBold.value,
+      axisTitleItalic: this.settings.axes.titleItalic.value,
       pieLabelMode: String(this.settings.pie.labelMode.value.value),
       pieHoleSize: Number(this.settings.pie.holeSize.value),
+      pieLegendPosition: String(this.settings.pie.legendPosition.value.value),
+      pieLegendColor: this.settings.pie.legendColor.value.value,
+      pieLegendFontSize: Number(this.settings.pie.legendFontSize.value),
       tableGrid: this.settings.display.tableGrid.value,
       rowAlternation: this.settings.display.rowAlternation.value,
       showBorder: this.settings.display.showBorder.value,
@@ -458,6 +485,11 @@ export class Visual implements IVisual {
       }
       return true;
     };
+    const equalCategoryLevels = (
+      left: powerbi.DataViewCategoryColumn[],
+      right: powerbi.DataViewCategoryColumn[],
+    ): boolean => left.length === right.length &&
+      left.every((column, index) => equalCategory(column, right[index]));
     return equalArray(previous.values, next.values) &&
       equalArray(previous.xValues, next.xValues) &&
       equalArray(previous.yValues, next.yValues) &&
@@ -465,6 +497,7 @@ export class Visual implements IVisual {
       equalArray(previous.longitude, next.longitude) &&
       equalArray(previous.targetValues, next.targetValues) &&
       equalCategory(previous.category, next.category) &&
+      equalCategoryLevels(previous.categoryLevels, next.categoryLevels) &&
       equalCategory(previous.subcategory, next.subcategory);
   }
 
@@ -483,7 +516,17 @@ export class Visual implements IVisual {
 
   private categoryKey(index: number): string {
     const value = this.model?.category?.values[index];
-    return `${typeof value}:${String(value ?? "")}`;
+    const categoryLevels = this.model?.categoryLevels ?? [];
+    const categoryKey = categoryLevels.length > 0
+      ? categoryLevels.map((column) => {
+          const levelValue = column.values[index];
+          return `${typeof levelValue}:${String(levelValue ?? "")}`;
+        }).join("\u001f")
+      : `${typeof value}:${String(value ?? "")}`;
+    const subcategory = this.selectedType === "matrix" ? this.model?.subcategory?.values[index] : undefined;
+    return subcategory === undefined
+      ? categoryKey
+      : `${categoryKey}\u001f${typeof subcategory}:${String(subcategory ?? "")}`;
   }
 
   private syncSelectedCategories(): void {
@@ -536,6 +579,17 @@ export class Visual implements IVisual {
     const option = getVisualOption(this.selectedType);
     this.visualHelp.textContent = `Campos: ${option.fields}`;
     this.visualHelp.title = `Para usar ${option.label}: ${option.fields}`;
+  }
+
+  private defaultTitle(): string {
+    const model = this.model;
+    const measure = model?.measureName.trim();
+    const categoryNames = model?.categoryLevels
+      .map((column) => column.source.displayName)
+      .filter(Boolean);
+    if (measure && categoryNames?.length) return `${measure} por ${categoryNames.join(" / ")}`;
+    if (measure) return measure;
+    return getVisualOption(this.selectedType).label;
   }
 
   private onVisualTypeChange = (): void => {
@@ -646,7 +700,10 @@ export class Visual implements IVisual {
         ? this.model.yValues?.[idx] ?? NaN
         : this.model.values[idx];
       if (v !== v) { this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }); return; }
-      const category = String(this.model.category?.values[idx] ?? this.model.measureName);
+      const category = this.model.categoryLevels
+        .map((column) => String(column.values[idx] ?? ""))
+        .filter(Boolean)
+        .join(" / ") || String(this.model.category?.values[idx] ?? this.model.measureName);
       const dataItems = [{
           displayName: category,
           value: this.fmt(v),
@@ -693,7 +750,15 @@ export class Visual implements IVisual {
   private idFor(idx: number): ISelectionId {
     // criado sob demanda: não gera um SelectionId por linha
     if (!this.model?.category) throw new Error("Uma categoria é necessária para criar uma seleção.");
-    return this.host.createSelectionIdBuilder().withCategory(this.model.category, idx).createSelectionId();
+    const builder = this.host.createSelectionIdBuilder();
+    const categories = this.model.categoryLevels.length > 0
+      ? this.model.categoryLevels
+      : [this.model.category];
+    categories.forEach((column) => builder.withCategory(column, idx));
+    if (this.selectedType === "matrix" && this.model.subcategory) {
+      builder.withCategory(this.model.subcategory, idx);
+    }
+    return builder.createSelectionId();
   }
 
   private onClick = (e: MouseEvent): void => {
@@ -781,16 +846,22 @@ export class Visual implements IVisual {
       "subtitle",
       "titleAlignment",
       "titleSize",
+      "titleBold",
+      "titleItalic",
+      "titleUnderline",
+      "titleBackground",
       "subtitleSize",
       "showBorder",
     ]);
+    if (!style.useThemeColors.value) displayNames.add("titleColor");
+    if (display.titleBackground.value) displayNames.add("titleBackgroundColor");
     const axisTypes: VisualType[] = [
       "column", "bar", "line", "area", "heatmap", "scatter",
       "funnel", "waterfall", "pareto", "histogram", "radar",
     ];
+    const categoryRotationTypes: VisualType[] = ["column", "line", "area", "histogram"];
     if (axisTypes.includes(type)) {
       [
-        "dataLabels",
         "showGrid",
         "horizontalGrid",
         "verticalGrid",
@@ -801,9 +872,10 @@ export class Visual implements IVisual {
     if (type === "line" || type === "scatter") {
       displayNames.add("showMarkers");
     }
-    if (type === "pie" || type === "donut" || type === "treemap") {
+    if (type === "pie" || type === "donut") {
       displayNames.add("showLegend");
-      displayNames.add("dataLabels");
+    }
+    if (type === "pie" || type === "donut" || type === "treemap") {
       displayNames.add("showCategoryLabels");
     }
     if (type === "table" || type === "matrix" || type === "ranking") {
@@ -813,7 +885,7 @@ export class Visual implements IVisual {
       ["gaugeMin", "gaugeMax"].forEach((name) => displayNames.add(name));
     }
     if (type === "bullet") {
-      ["dataLabels", "showCategoryLabels", "showValueLabels"].forEach((name) => displayNames.add(name));
+      ["showCategoryLabels", "showValueLabels"].forEach((name) => displayNames.add(name));
     }
     display.slices = [
       display.showToolbar,
@@ -826,8 +898,13 @@ export class Visual implements IVisual {
       display.subtitle,
       display.titleAlignment,
       display.titleSize,
+      display.titleColor,
+      display.titleBold,
+      display.titleItalic,
+      display.titleUnderline,
+      display.titleBackground,
+      display.titleBackgroundColor,
       display.subtitleSize,
-      display.dataLabels,
       display.showLegend,
       display.showGrid,
       display.horizontalGrid,
@@ -848,22 +925,37 @@ export class Visual implements IVisual {
           this.settings.axes.yAxisTitle,
           ...(!style.useThemeColors.value ? [this.settings.axes.labelColor] : []),
           this.settings.axes.labelFontSize,
+          ...(categoryRotationTypes.includes(type) ? [this.settings.axes.categoryLabelRotation] : []),
           this.settings.axes.titleFontSize,
+          this.settings.axes.labelBold,
+          this.settings.axes.labelItalic,
+          this.settings.axes.titleBold,
+          this.settings.axes.titleItalic,
         ]
       : [];
     this.settings.pie.slices = type === "pie" || type === "donut"
       ? [
           this.settings.pie.labelMode,
+          ...(display.showLegend.value
+            ? [
+                this.settings.pie.legendPosition,
+                this.settings.pie.legendColor,
+                this.settings.pie.legendFontSize,
+              ]
+            : []),
           ...(type === "donut" ? [this.settings.pie.holeSize] : []),
         ]
       : [];
 
     const dataLabelNames = new Set([
+      "enabled",
       "color",
       "displayUnits",
       "decimalPlaces",
       "showBackground",
       "fontSize",
+      "bold",
+      "italic",
     ]);
     if (["column", "bar", "line", "area", "waterfall", "pareto", "bullet"].includes(type)) {
       dataLabelNames.add("position");
@@ -939,7 +1031,11 @@ export class Visual implements IVisual {
     if (type === "column" || type === "bar" || type === "area" || type === "histogram") {
       ["gradient", "cornerRadius"].forEach((name) => styleNames.add(name));
     }
-    if (type === "line" || type === "area" || type === "radar" || type === "pareto") styleNames.add("lineWidth");
+    if (type === "line" || type === "area") {
+      styleNames.add("lineWidth");
+      styleNames.add("lineStyle");
+    }
+    if (type === "radar" || type === "pareto") styleNames.add("lineWidth");
     if ((type === "line" || type === "scatter") && display.showMarkers.value) styleNames.add("markerSize");
     if (display.showBorder.value) styleNames.add("borderWidth");
     if (style.gradient.value || type === "waterfall") styleNames.add("gradientEnd");
@@ -957,6 +1053,7 @@ export class Visual implements IVisual {
       style.fontFamily,
       style.fontSize,
       style.lineWidth,
+      style.lineStyle,
       style.markerSize,
     ].filter((slice) => styleNames.has(slice.name));
     this.settings.cards = [
@@ -964,7 +1061,7 @@ export class Visual implements IVisual {
       display,
       ...(axisTypes.includes(type) ? [this.settings.axes] : []),
       ...(type === "pie" || type === "donut" ? [this.settings.pie] : []),
-      ...(["column", "bar", "line", "area", "heatmap", "scatter", "pie", "donut", "treemap", "funnel", "waterfall", "pareto", "histogram", "bullet", "radar"].includes(type)
+      ...(["column", "bar", "line", "area", "heatmap", "scatter", "map", "pie", "donut", "treemap", "funnel", "waterfall", "pareto", "histogram", "bullet", "radar"].includes(type)
         ? [this.settings.dataLabels]
         : []),
       this.settings.layout,

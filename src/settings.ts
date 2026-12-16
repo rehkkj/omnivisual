@@ -19,6 +19,11 @@ const lineWidthItems = [1, 2, 3, 4].map((value) => ({
   displayName: `${value}px`,
   value,
 }));
+const lineStyleItems = [
+  { displayName: "Sólida", value: "solid" },
+  { displayName: "Tracejada", value: "dashed" },
+  { displayName: "Pontilhada", value: "dotted" },
+];
 const markerSizeItems = [3, 5, 7, 9].map((value) => ({
   displayName: `${value}px`,
   value,
@@ -35,6 +40,12 @@ const displayUnitItems = [
   { displayName: "Milhões", value: "millions" },
   { displayName: "Bilhões", value: "billions" },
   { displayName: "Trilhões", value: "trillions" },
+];
+const axisRotationItems = [
+  { displayName: "Automático", value: "auto" },
+  { displayName: "Sem rotação", value: "0" },
+  { displayName: "45°", value: "45" },
+  { displayName: "90°", value: "90" },
 ];
 const fontItems = [
   "Segoe UI", "Segoe UI Light", "Segoe UI Semibold", "Segoe UI Symbol",
@@ -138,6 +149,36 @@ class DisplayCard extends formattingSettings.SimpleCard {
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 40 },
     },
   });
+  titleColor = new formattingSettings.ColorPicker({
+    name: "titleColor",
+    displayName: "Cor do título",
+    value: { value: "#17365d" },
+  });
+  titleBold = new formattingSettings.ToggleSwitch({
+    name: "titleBold",
+    displayName: "Negrito no título",
+    value: true,
+  });
+  titleItalic = new formattingSettings.ToggleSwitch({
+    name: "titleItalic",
+    displayName: "Itálico no título",
+    value: false,
+  });
+  titleUnderline = new formattingSettings.ToggleSwitch({
+    name: "titleUnderline",
+    displayName: "Sublinhado no título",
+    value: false,
+  });
+  titleBackground = new formattingSettings.ToggleSwitch({
+    name: "titleBackground",
+    displayName: "Fundo do título",
+    value: false,
+  });
+  titleBackgroundColor = new formattingSettings.ColorPicker({
+    name: "titleBackgroundColor",
+    displayName: "Cor do fundo do título",
+    value: { value: "#e8eef5" },
+  });
   subtitleSize = new formattingSettings.NumUpDown({
     name: "subtitleSize",
     displayName: "Tamanho do subtítulo (px)",
@@ -149,7 +190,7 @@ class DisplayCard extends formattingSettings.SimpleCard {
   });
   dataLabels = new formattingSettings.ToggleSwitch({
     name: "dataLabels",
-    displayName: "Rótulos de dados",
+    displayName: "Mostrar rótulos de dados",
     value: false,
   });
   showLegend = new formattingSettings.ToggleSwitch({
@@ -184,7 +225,7 @@ class DisplayCard extends formattingSettings.SimpleCard {
   });
   showMarkers = new formattingSettings.ToggleSwitch({
     name: "showMarkers",
-    displayName: "Marcadores nas linhas",
+    displayName: "Mostrar marcadores (linha/dispersão)",
     value: true,
   });
   tableGrid = new formattingSettings.ToggleSwitch({
@@ -231,8 +272,13 @@ class DisplayCard extends formattingSettings.SimpleCard {
     this.subtitle,
     this.titleAlignment,
     this.titleSize,
+    this.titleColor,
+    this.titleBold,
+    this.titleItalic,
+    this.titleUnderline,
+    this.titleBackground,
+    this.titleBackgroundColor,
     this.subtitleSize,
-    this.dataLabels,
     this.showLegend,
     this.showGrid,
     this.horizontalGrid,
@@ -277,6 +323,12 @@ class AxisCard extends formattingSettings.SimpleCard {
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
     },
   });
+  categoryLabelRotation = new formattingSettings.ItemDropdown({
+    name: "categoryLabelRotation",
+    displayName: "Rotação dos rótulos de categoria",
+    items: axisRotationItems,
+    value: axisRotationItems[0],
+  });
   titleFontSize = new formattingSettings.NumUpDown({
     name: "titleFontSize",
     displayName: "Tamanho dos títulos dos eixos (px)",
@@ -286,18 +338,48 @@ class AxisCard extends formattingSettings.SimpleCard {
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
     },
   });
+  labelBold = new formattingSettings.ToggleSwitch({
+    name: "labelBold",
+    displayName: "Negrito nos rótulos",
+    value: false,
+  });
+  labelItalic = new formattingSettings.ToggleSwitch({
+    name: "labelItalic",
+    displayName: "Itálico nos rótulos",
+    value: false,
+  });
+  titleBold = new formattingSettings.ToggleSwitch({
+    name: "titleBold",
+    displayName: "Negrito nos títulos dos eixos",
+    value: true,
+  });
+  titleItalic = new formattingSettings.ToggleSwitch({
+    name: "titleItalic",
+    displayName: "Itálico nos títulos dos eixos",
+    value: false,
+  });
   slices = [
     this.xAxisTitle,
     this.yAxisTitle,
     this.labelColor,
     this.labelFontSize,
+    this.categoryLabelRotation,
     this.titleFontSize,
+    this.labelBold,
+    this.labelItalic,
+    this.titleBold,
+    this.titleItalic,
   ];
 }
 
 class DataLabelsCard extends formattingSettings.SimpleCard {
   name = "dataLabels";
-  displayName = "Rótulos de dados — estilo e valores";
+  displayName = "Rótulos de dados";
+  enabled = new formattingSettings.ToggleSwitch({
+    name: "enabled",
+    displayName: "Mostrar rótulos de dados",
+    value: false,
+  });
   color = new formattingSettings.ColorPicker({
     name: "color",
     displayName: "Cor do texto",
@@ -343,7 +425,18 @@ class DataLabelsCard extends formattingSettings.SimpleCard {
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 32 },
     },
   });
+  bold = new formattingSettings.ToggleSwitch({
+    name: "bold",
+    displayName: "Negrito",
+    value: false,
+  });
+  italic = new formattingSettings.ToggleSwitch({
+    name: "italic",
+    displayName: "Itálico",
+    value: false,
+  });
   slices = [
+    this.enabled,
     this.color,
     this.position,
     this.displayUnits,
@@ -351,6 +444,8 @@ class DataLabelsCard extends formattingSettings.SimpleCard {
     this.showBackground,
     this.background,
     this.fontSize,
+    this.bold,
+    this.italic,
   ];
 }
 
@@ -380,7 +475,36 @@ class PieCard extends formattingSettings.SimpleCard {
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 80 },
     },
   });
-  slices = [this.labelMode, this.holeSize];
+  legendPosition = new formattingSettings.ItemDropdown({
+    name: "legendPosition",
+    displayName: "Posição da legenda",
+    items: [
+      { displayName: "Direita", value: "right" },
+      { displayName: "Esquerda", value: "left" },
+    ],
+    value: { displayName: "Direita", value: "right" },
+  });
+  legendColor = new formattingSettings.ColorPicker({
+    name: "legendColor",
+    displayName: "Cor do texto da legenda",
+    value: { value: "#334155" },
+  });
+  legendFontSize = new formattingSettings.NumUpDown({
+    name: "legendFontSize",
+    displayName: "Tamanho do texto da legenda (px)",
+    value: 12,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 9 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
+    },
+  });
+  slices = [
+    this.labelMode,
+    this.legendPosition,
+    this.legendColor,
+    this.legendFontSize,
+    this.holeSize,
+  ];
 }
 
 class LayoutCard extends formattingSettings.SimpleCard {
@@ -677,6 +801,12 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
     items: lineWidthItems,
     value: lineWidthItems[1],
   });
+  lineStyle = new formattingSettings.ItemDropdown({
+    name: "lineStyle",
+    displayName: "Estilo da linha",
+    items: lineStyleItems,
+    value: lineStyleItems[0],
+  });
   markerSize = new formattingSettings.ItemDropdown({
     name: "markerSize",
     displayName: "Tamanho dos marcadores",
@@ -712,6 +842,7 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
     this.fontFamily,
     this.fontSize,
     this.lineWidth,
+    this.lineStyle,
     this.markerSize,
   ];
 }
