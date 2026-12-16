@@ -381,45 +381,45 @@
             "integer": true
           }
         }
-      },
-      "table": {
-        "displayName": "Tabela, matriz e ranking",
-        "properties": {
-          "rowHeight": {
-            "displayName": "Altura da linha",
-            "type": {
-              "integer": true
-            }
-          },
-          "categoryWidth": {
-            "displayName": "Largura da coluna de categoria",
-            "type": {
-              "integer": true
-            }
-          },
-          "sortBy": {
-            "displayName": "Ordenar por",
-            "type": {
-              "text": true
-            }
-          },
-          "sortOrder": {
-            "displayName": "Ordem",
-            "type": {
-              "text": true
-            }
-          },
-          "showHeader": {
-            "displayName": "Mostrar cabeçalho",
-            "type": {
-              "bool": true
-            }
-          },
-          "showRank": {
-            "displayName": "Mostrar posição no ranking",
-            "type": {
-              "bool": true
-            }
+      }
+    },
+    "table": {
+      "displayName": "Tabela, matriz e ranking",
+      "properties": {
+        "rowHeight": {
+          "displayName": "Altura da linha",
+          "type": {
+            "integer": true
+          }
+        },
+        "categoryWidth": {
+          "displayName": "Largura da coluna de categoria",
+          "type": {
+            "integer": true
+          }
+        },
+        "sortBy": {
+          "displayName": "Ordenar por",
+          "type": {
+            "text": true
+          }
+        },
+        "sortOrder": {
+          "displayName": "Ordem",
+          "type": {
+            "text": true
+          }
+        },
+        "showHeader": {
+          "displayName": "Mostrar cabeçalho",
+          "type": {
+            "bool": true
+          }
+        },
+        "showRank": {
+          "displayName": "Mostrar posição no ranking",
+          "type": {
+            "bool": true
           }
         }
       }
