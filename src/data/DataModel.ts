@@ -9,6 +9,8 @@ export interface Model {
   values: Float64Array;
   highlights: Float64Array | null;
   measureName: string;
+  xMeasureName: string;
+  yMeasureName: string;
   format: string | undefined;
   xValues: Float64Array | null;
   yValues: Float64Array | null;
@@ -78,6 +80,8 @@ export function buildModel(dv: DataView | undefined): Model | null {
     values: outputValues,
     highlights: toNumbersFromValues(valueColumn.highlights),
     measureName: String(valueColumn.source.displayName ?? ""),
+    xMeasureName: String(xColumn?.source.displayName ?? ""),
+    yMeasureName: String(yColumn?.source.displayName ?? ""),
     format: valueColumn.source.format,
     xValues,
     yValues,

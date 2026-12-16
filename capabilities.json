@@ -562,6 +562,62 @@
         }
       }
     },
+    "axes": {
+      "displayName": "Eixos X e Y",
+      "properties": {
+        "xAxisTitle": {
+          "displayName": "Título do eixo X",
+          "type": {
+            "text": true
+          }
+        },
+        "yAxisTitle": {
+          "displayName": "Título do eixo Y",
+          "type": {
+            "text": true
+          }
+        },
+        "labelColor": {
+          "displayName": "Cor dos rótulos dos eixos",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "labelFontSize": {
+          "displayName": "Tamanho dos rótulos dos eixos",
+          "type": {
+            "integer": true
+          }
+        },
+        "titleFontSize": {
+          "displayName": "Tamanho dos títulos dos eixos",
+          "type": {
+            "integer": true
+          }
+        }
+      }
+    },
+    "pie": {
+      "displayName": "Pizza e rosca",
+      "properties": {
+        "labelMode": {
+          "displayName": "Conteúdo dos rótulos",
+          "type": {
+            "text": true
+          }
+        },
+        "holeSize": {
+          "displayName": "Tamanho do furo da rosca",
+          "type": {
+            "integer": true
+          }
+        }
+      }
+    },
     "dataLabels": {
       "displayName": "Estilo dos rótulos de dados",
       "properties": {

@@ -248,9 +248,56 @@ class DisplayCard extends formattingSettings.SimpleCard {
   ];
 }
 
+class AxisCard extends formattingSettings.SimpleCard {
+  name = "axes";
+  displayName = "Eixos X e Y";
+  xAxisTitle = new formattingSettings.TextInput({
+    name: "xAxisTitle",
+    displayName: "Título do eixo X",
+    value: "",
+    placeholder: "Automático",
+  });
+  yAxisTitle = new formattingSettings.TextInput({
+    name: "yAxisTitle",
+    displayName: "Título do eixo Y",
+    value: "",
+    placeholder: "Automático",
+  });
+  labelColor = new formattingSettings.ColorPicker({
+    name: "labelColor",
+    displayName: "Cor dos rótulos dos eixos",
+    value: { value: "#526579" },
+  });
+  labelFontSize = new formattingSettings.NumUpDown({
+    name: "labelFontSize",
+    displayName: "Tamanho dos rótulos dos eixos (px)",
+    value: 12,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 9 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
+    },
+  });
+  titleFontSize = new formattingSettings.NumUpDown({
+    name: "titleFontSize",
+    displayName: "Tamanho dos títulos dos eixos (px)",
+    value: 12,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 9 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
+    },
+  });
+  slices = [
+    this.xAxisTitle,
+    this.yAxisTitle,
+    this.labelColor,
+    this.labelFontSize,
+    this.titleFontSize,
+  ];
+}
+
 class DataLabelsCard extends formattingSettings.SimpleCard {
   name = "dataLabels";
-  displayName = "Estilo dos rótulos de dados";
+  displayName = "Rótulos de dados — estilo e valores";
   color = new formattingSettings.ColorPicker({
     name: "color",
     displayName: "Cor do texto",
@@ -290,7 +337,7 @@ class DataLabelsCard extends formattingSettings.SimpleCard {
   fontSize = new formattingSettings.NumUpDown({
     name: "fontSize",
     displayName: "Tamanho do texto (px)",
-    value: 11,
+    value: 13,
     options: {
       minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 32 },
@@ -305,6 +352,35 @@ class DataLabelsCard extends formattingSettings.SimpleCard {
     this.background,
     this.fontSize,
   ];
+}
+
+const pieLabelModeItems = [
+  { displayName: "Categoria", value: "category" },
+  { displayName: "Valor", value: "value" },
+  { displayName: "Percentual", value: "percent" },
+  { displayName: "Categoria e valor", value: "categoryValue" },
+  { displayName: "Categoria e percentual", value: "categoryPercent" },
+];
+
+class PieCard extends formattingSettings.SimpleCard {
+  name = "pie";
+  displayName = "Pizza e rosca";
+  labelMode = new formattingSettings.ItemDropdown({
+    name: "labelMode",
+    displayName: "Conteúdo dos rótulos",
+    items: pieLabelModeItems,
+    value: pieLabelModeItems[3],
+  });
+  holeSize = new formattingSettings.NumUpDown({
+    name: "holeSize",
+    displayName: "Tamanho do furo da rosca (%)",
+    value: 56,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 30 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 80 },
+    },
+  });
+  slices = [this.labelMode, this.holeSize];
 }
 
 class LayoutCard extends formattingSettings.SimpleCard {
@@ -367,7 +443,7 @@ class TableCard extends formattingSettings.SimpleCard {
   rowHeight = new formattingSettings.NumUpDown({
     name: "rowHeight",
     displayName: "Altura da linha (px)",
-    value: 28,
+    value: 34,
     options: {
       minValue: { type: powerbi.visuals.ValidatorType.Min, value: 20 },
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 56 },
@@ -376,7 +452,7 @@ class TableCard extends formattingSettings.SimpleCard {
   categoryWidth = new formattingSettings.NumUpDown({
     name: "categoryWidth",
     displayName: "Largura da coluna de categoria (%)",
-    value: 60,
+    value: 66,
     options: {
       minValue: { type: powerbi.visuals.ValidatorType.Min, value: 30 },
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 80 },
@@ -479,7 +555,7 @@ class TableCard extends formattingSettings.SimpleCard {
   headerFontSize = new formattingSettings.NumUpDown({
     name: "headerFontSize",
     displayName: "Tamanho do cabeçalho (px)",
-    value: 12,
+    value: 14,
     options: {
       minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
@@ -488,7 +564,7 @@ class TableCard extends formattingSettings.SimpleCard {
   categoryFontSize = new formattingSettings.NumUpDown({
     name: "categoryFontSize",
     displayName: "Tamanho das categorias (px)",
-    value: 12,
+    value: 14,
     options: {
       minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
@@ -497,7 +573,7 @@ class TableCard extends formattingSettings.SimpleCard {
   subcategoryFontSize = new formattingSettings.NumUpDown({
     name: "subcategoryFontSize",
     displayName: "Tamanho das subcategorias (px)",
-    value: 11,
+    value: 13,
     options: {
       minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
@@ -643,7 +719,9 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
 export class VisualSettings extends formattingSettings.Model {
   general = new GeneralCard();
   display = new DisplayCard();
+  axes = new AxisCard();
   dataLabels = new DataLabelsCard();
+  pie = new PieCard();
   layout = new LayoutCard();
   animation = new AnimationCard();
   table = new TableCard();
@@ -651,7 +729,9 @@ export class VisualSettings extends formattingSettings.Model {
   cards = [
     this.general,
     this.display,
+    this.axes,
     this.dataLabels,
+    this.pie,
     this.layout,
     this.animation,
     this.table,

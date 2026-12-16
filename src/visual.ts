@@ -386,6 +386,25 @@ export class Visual implements IVisual {
       showCategoryLabels: this.settings.display.showCategoryLabels.value,
       showValueLabels: this.settings.display.showValueLabels.value,
       showMarkers: this.settings.display.showMarkers.value,
+      xAxisTitle: this.settings.axes.xAxisTitle.value.trim() ||
+        (type === "bar"
+          ? this.model?.measureName ?? ""
+          : type === "scatter"
+            ? this.model?.xMeasureName ?? ""
+            : String(this.model?.category?.source.displayName ?? "")),
+      yAxisTitle: this.settings.axes.yAxisTitle.value.trim() ||
+        (type === "bar"
+          ? String(this.model?.category?.source.displayName ?? "")
+          : type === "scatter"
+            ? this.model?.yMeasureName ?? ""
+            : this.model?.measureName ?? ""),
+      axisLabelColor: this.settings.visualStyle.useThemeColors.value
+        ? this.fg
+        : this.settings.axes.labelColor.value.value,
+      axisLabelFontSize: Number(this.settings.axes.labelFontSize.value),
+      axisTitleFontSize: Number(this.settings.axes.titleFontSize.value),
+      pieLabelMode: String(this.settings.pie.labelMode.value.value),
+      pieHoleSize: Number(this.settings.pie.holeSize.value),
       tableGrid: this.settings.display.tableGrid.value,
       rowAlternation: this.settings.display.rowAlternation.value,
       showBorder: this.settings.display.showBorder.value,
@@ -767,7 +786,7 @@ export class Visual implements IVisual {
     ]);
     const axisTypes: VisualType[] = [
       "column", "bar", "line", "area", "heatmap", "scatter",
-      "map", "funnel", "waterfall", "pareto", "histogram", "radar",
+      "funnel", "waterfall", "pareto", "histogram", "radar",
     ];
     if (axisTypes.includes(type)) {
       [
@@ -788,7 +807,7 @@ export class Visual implements IVisual {
       displayNames.add("showCategoryLabels");
     }
     if (type === "table" || type === "matrix" || type === "ranking") {
-      ["dataLabels", "showCategoryLabels", "tableGrid", "rowAlternation"].forEach((name) => displayNames.add(name));
+      ["showCategoryLabels", "tableGrid", "rowAlternation"].forEach((name) => displayNames.add(name));
     }
     if (type === "gauge") {
       ["gaugeMin", "gaugeMax"].forEach((name) => displayNames.add(name));
@@ -823,14 +842,32 @@ export class Visual implements IVisual {
       display.gaugeMax,
     ].filter((slice) => displayNames.has(slice.name));
 
+    this.settings.axes.slices = axisTypes.includes(type)
+      ? [
+          this.settings.axes.xAxisTitle,
+          this.settings.axes.yAxisTitle,
+          ...(!style.useThemeColors.value ? [this.settings.axes.labelColor] : []),
+          this.settings.axes.labelFontSize,
+          this.settings.axes.titleFontSize,
+        ]
+      : [];
+    this.settings.pie.slices = type === "pie" || type === "donut"
+      ? [
+          this.settings.pie.labelMode,
+          ...(type === "donut" ? [this.settings.pie.holeSize] : []),
+        ]
+      : [];
+
     const dataLabelNames = new Set([
       "color",
-      "position",
       "displayUnits",
       "decimalPlaces",
       "showBackground",
       "fontSize",
     ]);
+    if (["column", "bar", "line", "area", "waterfall", "pareto", "bullet"].includes(type)) {
+      dataLabelNames.add("position");
+    }
     if (this.settings.dataLabels.showBackground.value) dataLabelNames.add("background");
     this.settings.dataLabels.slices = this.settings.dataLabels.slices.filter((slice) =>
       dataLabelNames.has(slice.name),
@@ -925,9 +962,13 @@ export class Visual implements IVisual {
     this.settings.cards = [
       this.settings.general,
       display,
-      this.settings.dataLabels,
+      ...(axisTypes.includes(type) ? [this.settings.axes] : []),
+      ...(type === "pie" || type === "donut" ? [this.settings.pie] : []),
+      ...(["column", "bar", "line", "area", "heatmap", "scatter", "pie", "donut", "treemap", "funnel", "waterfall", "pareto", "histogram", "bullet", "radar"].includes(type)
+        ? [this.settings.dataLabels]
+        : []),
       this.settings.layout,
-      this.settings.animation,
+      ...(["table", "matrix", "ranking"].includes(type) ? [] : [this.settings.animation]),
       ...(tableTypes.includes(type) ? [this.settings.table] : []),
       style,
     ];
