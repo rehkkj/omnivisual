@@ -123,24 +123,17 @@
     background: #eef6fc;
     box-shadow: inset 3px 0 #075a8f;
   }
-  &__template-heading { margin-top: 17px; }
-  &__templates { display: flex; flex-wrap: wrap; gap: 8px; }
-  &__template {
-    padding: 8px 12px;
-    border: 1px solid #d2dce5;
-    border-radius: 7px;
-    background: #f7f9fb;
-    color: #27435d;
-    font: 600 11px "Segoe UI", sans-serif;
-    cursor: pointer;
-  }
-  &__template:hover { border-color: #075a8f; background: #edf5fb; }
-
-  canvas {
-    display: block;
+  &__chart-viewport {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
+    overflow-x: hidden;
+    overflow-y: hidden;
+  }
+
+  canvas {
+    display: block;
+    flex: 0 0 auto;
   }
 }
 

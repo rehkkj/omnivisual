@@ -333,10 +333,93 @@
             }
           }
         },
+        "showBorder": {
+          "displayName": "Mostrar borda",
+          "type": {
+            "bool": true
+          }
+        },
         "borderWidth": {
           "displayName": "Espessura da borda",
           "type": {
             "integer": true
+          },
+          "dataLabels": {
+            "displayName": "Rótulos de dados",
+            "properties": {
+              "enabled": { "displayName": "Mostrar rótulos", "type": { "bool": true } },
+              "color": { "displayName": "Cor do texto", "type": { "fill": { "solid": { "color": true } } } },
+              "fontSize": { "displayName": "Tamanho da fonte", "type": { "integer": true } },
+              "position": { "displayName": "Posição", "type": { "text": true } },
+              "displayUnits": { "displayName": "Unidades de exibição", "type": { "text": true } },
+              "decimalPlaces": { "displayName": "Casas decimais", "type": { "integer": true } },
+              "showBackground": { "displayName": "Plano de fundo do rótulo", "type": { "bool": true } },
+              "backgroundColor": { "displayName": "Cor do plano de fundo", "type": { "fill": { "solid": { "color": true } } } }
+            }
+          },
+          "axes": {
+            "displayName": "Eixos",
+            "properties": {
+              "showCategoryLabels": { "displayName": "Rótulos das categorias", "type": { "bool": true } },
+              "showValueLabels": { "displayName": "Rótulos dos eixos", "type": { "bool": true } },
+              "showMarkers": { "displayName": "Marcadores nas linhas", "type": { "bool": true } },
+              "color": { "displayName": "Cor dos rótulos", "type": { "fill": { "solid": { "color": true } } } },
+              "fontSize": { "displayName": "Tamanho da fonte", "type": { "integer": true } }
+            }
+          },
+          "grid": {
+            "displayName": "Linhas de grade",
+            "properties": {
+              "showGrid": { "displayName": "Mostrar linhas de grade", "type": { "bool": true } },
+              "horizontalGrid": { "displayName": "Linhas horizontais", "type": { "bool": true } },
+              "verticalGrid": { "displayName": "Linhas verticais", "type": { "bool": true } },
+              "color": { "displayName": "Cor da grade", "type": { "fill": { "solid": { "color": true } } } },
+              "width": { "displayName": "Espessura", "type": { "integer": true } }
+            }
+          },
+          "legend": {
+            "displayName": "Legenda",
+            "properties": {
+              "showLegend": { "displayName": "Mostrar legenda", "type": { "bool": true } },
+              "position": { "displayName": "Posição", "type": { "text": true } }
+            }
+          },
+          "layout": {
+            "displayName": "Barras e espaçamento",
+            "properties": {
+              "barWidth": { "displayName": "Largura máxima da barra", "type": { "integer": true } },
+              "barSpacing": { "displayName": "Espaçamento mínimo", "type": { "integer": true } },
+              "horizontalScroll": { "displayName": "Rolagem horizontal", "type": { "bool": true } }
+            }
+          },
+          "typography": {
+            "displayName": "Tipografia",
+            "properties": {
+              "fontFamily": { "displayName": "Família da fonte", "type": { "text": true } },
+              "fontSize": { "displayName": "Tamanho geral", "type": { "integer": true } }
+            }
+          },
+          "animation": {
+            "displayName": "Animação",
+            "properties": {
+              "enabled": { "displayName": "Animação de transição", "type": { "bool": true } },
+              "loop": { "displayName": "Loop contínuo", "type": { "bool": true } },
+              "duration": { "displayName": "Duração do ciclo", "type": { "integer": true } }
+            }
+          },
+          "table": {
+            "displayName": "Tabela e matriz",
+            "properties": {
+              "grid": { "displayName": "Linhas da tabela", "type": { "bool": true } },
+              "rowAlternation": { "displayName": "Alternar fundo das linhas", "type": { "bool": true } }
+            }
+          },
+          "gauge": {
+            "displayName": "Escala do medidor",
+            "properties": {
+              "min": { "displayName": "Mínimo", "type": { "numeric": true } },
+              "max": { "displayName": "Máximo", "type": { "numeric": true } }
+            }
           }
         },
         "cornerRadius": {

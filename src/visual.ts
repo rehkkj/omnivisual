@@ -22,10 +22,10 @@ export class Visual implements IVisual {
   private host: IVisualHost;
   private root: HTMLElement;
   private toolbar: HTMLDivElement;
-  private visualSelect: HTMLSelectElement;
   private galleryButton: HTMLButtonElement;
   private galleryPanel: HTMLDivElement;
   private visualHelp: HTMLSpanElement;
+  private chartViewport: HTMLDivElement;
   private canvas: HTMLCanvasElement;
   private renderer: CanvasVisualRenderer;
   private sched = new RenderScheduler();
@@ -58,16 +58,7 @@ export class Visual implements IVisual {
     this.toolbar.className = "omnivisual__toolbar";
     const typeLabel = document.createElement("div");
     typeLabel.className = "omnivisual__label";
-    typeLabel.textContent = "OMNI STUDIO";
-    this.visualSelect = document.createElement("select");
-    this.visualSelect.className = "omnivisual__select";
-    this.visualSelect.setAttribute("aria-label", "Selecionar tipo de visual");
-    for (const option of VISUAL_OPTIONS) {
-      const item = document.createElement("option");
-      item.value = option.key;
-      item.textContent = option.label;
-      this.visualSelect.appendChild(item);
-    }
+    typeLabel.textContent = "OMNIVISUAL";
     this.galleryButton = document.createElement("button");
     this.galleryButton.className = "omnivisual__gallery-trigger";
     this.galleryButton.type = "button";
@@ -78,7 +69,7 @@ export class Visual implements IVisual {
     this.galleryPanel.hidden = true;
     const galleryHeading = document.createElement("div");
     galleryHeading.className = "omnivisual__gallery-heading";
-    galleryHeading.textContent = "Biblioteca de visuais executivos";
+    galleryHeading.textContent = "Selecionar visual";
     const galleryHint = document.createElement("div");
     galleryHint.className = "omnivisual__gallery-hint";
     galleryHint.textContent = "Selecione um visual. Os campos necessários aparecem na dica abaixo.";
@@ -95,50 +86,27 @@ export class Visual implements IVisual {
       fields.textContent = option.fields;
       item.append(title, fields);
       item.addEventListener("click", () => {
-        this.visualSelect.value = option.key;
-        this.onVisualTypeChange();
+        this.onVisualTypeChange(option.key);
         this.galleryPanel.hidden = true;
         this.galleryButton.setAttribute("aria-expanded", "false");
       });
       galleryGrid.appendChild(item);
     }
-    const templateHeading = document.createElement("div");
-    templateHeading.className = "omnivisual__gallery-heading omnivisual__template-heading";
-    templateHeading.textContent = "Temas prontos";
-    const templateRow = document.createElement("div");
-    templateRow.className = "omnivisual__templates";
-    for (const preset of [
-      { id: "executive", name: "Executive", fill: "#17365D", accent: "#2F75B5", bg: "#FFFFFF", fg: "#263445" },
-      { id: "cassi", name: "Institucional", fill: "#075A8F", accent: "#F2C230", bg: "#FFFFFF", fg: "#183247" },
-      { id: "dark", name: "Dark premium", fill: "#58A6FF", accent: "#7EE0D3", bg: "#101B2A", fg: "#E7EEF7" },
-    ]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "omnivisual__template";
-      button.textContent = preset.name;
-      button.addEventListener("click", () => {
-        this.host.persistProperties({ merge: [{ objectName: "visualStyle", selector: null, properties: {
-          useThemeColors: false, fill: { solid: { color: preset.fill } }, gradientEnd: { solid: { color: preset.accent } },
-          background: { solid: { color: preset.bg } }, textColor: { solid: { color: preset.fg } }, gradient: false,
-        }}] });
-        this.galleryPanel.hidden = true;
-        this.galleryButton.setAttribute("aria-expanded", "false");
-      });
-      templateRow.appendChild(button);
-    }
-    this.galleryPanel.append(galleryHeading, galleryHint, galleryGrid, templateHeading, templateRow);
+    this.galleryPanel.append(galleryHeading, galleryHint, galleryGrid);
     this.visualHelp = document.createElement("span");
     this.visualHelp.className = "omnivisual__help";
     this.toolbar.append(typeLabel, this.galleryButton, this.visualHelp);
     this.canvas = document.createElement("canvas");
-    this.root.append(this.toolbar, this.galleryPanel, this.canvas);
+    this.chartViewport = document.createElement("div");
+    this.chartViewport.className = "omnivisual__chart-viewport";
+    this.chartViewport.appendChild(this.canvas);
+    this.root.append(this.toolbar, this.galleryPanel, this.chartViewport);
     this.galleryButton.addEventListener("click", () => {
       this.galleryPanel.hidden = !this.galleryPanel.hidden;
       this.galleryButton.setAttribute("aria-expanded", String(!this.galleryPanel.hidden));
     });
     options.element.appendChild(this.root);
     this.renderer = new CanvasVisualRenderer(this.canvas);
-    this.visualSelect.addEventListener("change", this.onVisualTypeChange);
     this.root.addEventListener("mouseleave", this.onRootLeave);
     this.updateVisualHelp();
     this.galleryPanel.querySelectorAll<HTMLButtonElement>("[data-visual]").forEach((button) => {
@@ -179,7 +147,7 @@ export class Visual implements IVisual {
     if (formattingChanged) this.animationStart = performance.now();
     if (previousVisualType !== this.settings.general.chartType.value.value) {
       this.selectedType = getVisualOption(String(this.settings.general.chartType.value.value)).key;
-      this.visualSelect.value = this.selectedType;
+      this.chartViewport.scrollLeft = 0;
       this.galleryPanel.querySelectorAll<HTMLButtonElement>("[data-visual]").forEach((button) => {
         button.classList.toggle("is-active", button.dataset.visual === this.selectedType);
       });
@@ -216,10 +184,23 @@ export class Visual implements IVisual {
     }
 
     const w = Math.max(1, Math.floor(options.viewport.width));
-    const h = Math.max(1, Math.floor(options.viewport.height));
+    const viewportHeight = Math.max(1, Math.floor(options.viewport.height));
     this.width = w;
-    this.height = h;
-    this.renderer.resize(w, this.height, window.devicePixelRatio || 1);
+    const horizontalScroll =
+      this.settings.layout.horizontalScroll.value &&
+      ["column", "histogram", "pareto"].includes(this.selectedType);
+    this.chartViewport.style.overflowX = horizontalScroll ? "auto" : "hidden";
+    this.chartViewport.style.overflowY = "hidden";
+    const scrollSlots = Math.min(this.model?.rowCount ?? 1, 1400);
+    const desiredBarPitch =
+      Number(this.settings.layout.barWidth.value) + Number(this.settings.layout.barSpacing.value);
+    const canvasWidth = horizontalScroll
+      ? Math.min(32760, Math.max(w, Math.ceil(scrollSlots * desiredBarPitch + 72)))
+      : w;
+    this.canvas.style.width = `${canvasWidth}px`;
+    this.canvas.style.height = `${viewportHeight}px`;
+    this.height = Math.max(1, this.chartViewport.clientHeight || viewportHeight);
+    this.renderer.resize(canvasWidth, this.height, window.devicePixelRatio || 1);
     this.root.style.setProperty("--omnivisual-width", `${w}px`);
     this.visualHelp.hidden =
       !this.settings.display.showFieldGuide.value ||
@@ -251,9 +232,15 @@ export class Visual implements IVisual {
     const t = this.diag.now();
     const type = this.selectedType;
     const animate = this.animationEnabled();
-    const linearProgress = animate
-      ? Math.min(1, (performance.now() - this.animationStart) / 400)
-      : 1;
+    const duration = Math.max(300, Number(this.settings.animation.duration.value));
+    const looping = animate && this.settings.animation.loop.value;
+    const elapsed = Math.max(0, performance.now() - this.animationStart);
+    const cyclePosition = (elapsed % (duration * 2)) / duration;
+    const linearProgress = !animate
+      ? 1
+      : looping
+        ? cyclePosition <= 1 ? cyclePosition : 2 - cyclePosition
+        : Math.min(1, elapsed / duration);
     const progress = 1 - Math.pow(1 - linearProgress, 3);
     const res = this.renderer.draw(this.model, {
       type,
@@ -287,25 +274,38 @@ export class Visual implements IVisual {
       subtitleSize: Number(this.settings.display.subtitleSize.value),
       showFieldGuide: this.settings.display.showFieldGuide.value,
       showInfo: this.settings.display.showInfo.value,
-      dataLabels: this.settings.display.dataLabels.value,
-      showLegend: this.settings.display.showLegend.value,
-      showGrid: this.settings.display.showGrid.value,
-      horizontalGrid: this.settings.display.horizontalGrid.value,
-      verticalGrid: this.settings.display.verticalGrid.value,
-      showCategoryLabels: this.settings.display.showCategoryLabels.value,
-      showValueLabels: this.settings.display.showValueLabels.value,
-      showMarkers: this.settings.display.showMarkers.value,
-      tableGrid: this.settings.display.tableGrid.value,
-      rowAlternation: this.settings.display.rowAlternation.value,
-      showBorder: this.settings.display.showBorder.value,
-      gaugeMin: this.settings.display.gaugeMin.value,
-      gaugeMax: this.settings.display.gaugeMax.value,
+      dataLabels: this.settings.dataLabels.enabled.value,
+      dataLabelColor: this.settings.dataLabels.color.value.value,
+      dataLabelFontSize: Number(this.settings.dataLabels.fontSize.value),
+      dataLabelPosition: String(this.settings.dataLabels.position.value.value),
+      dataLabelBackground: this.settings.dataLabels.showBackground.value,
+      dataLabelBackgroundColor: this.settings.dataLabels.backgroundColor.value.value,
+      formatDataLabel: this.makeDataLabelFormatter(),
+      showLegend: this.settings.legend.showLegend.value,
+      legendPosition: String(this.settings.legend.position.value.value),
+      showGrid: this.settings.grid.showGrid.value,
+      horizontalGrid: this.settings.grid.horizontalGrid.value,
+      verticalGrid: this.settings.grid.verticalGrid.value,
+      gridColor: this.settings.grid.color.value.value,
+      gridWidth: Number(this.settings.grid.width.value),
+      showCategoryLabels: this.settings.axes.showCategoryLabels.value,
+      showValueLabels: this.settings.axes.showValueLabels.value,
+      showMarkers: this.settings.axes.showMarkers.value,
+      axisColor: this.settings.axes.color.value.value,
+      axisFontSize: Number(this.settings.axes.fontSize.value),
+      tableGrid: this.settings.table.grid.value,
+      rowAlternation: this.settings.table.rowAlternation.value,
+      showBorder: this.settings.visualStyle.showBorder.value,
+      gaugeMin: Number(this.settings.gauge.min.value),
+      gaugeMax: Number(this.settings.gauge.max.value),
+      barWidth: Number(this.settings.layout.barWidth.value),
+      barSpacing: Number(this.settings.layout.barSpacing.value),
       selected: this.selected,
       formatValue: this.fmt,
       labelOf: (i) => String(this.model?.category?.values[i] ?? ""),
       debugLines: this.diag.enabled ? this.diag.lines() : null,
-      fontFamily: String(this.settings.visualStyle.fontFamily.value),
-      fontSize: Number(this.settings.visualStyle.fontSize.value),
+      fontFamily: String(this.settings.typography.fontFamily.value.value),
+      fontSize: Number(this.settings.typography.fontSize.value),
     });
     this.layout = res.layout;
     if (this.diag.enabled) {
@@ -316,14 +316,41 @@ export class Visual implements IVisual {
       this.diag.stats.skippedRenders = this.sched.coalesced + this.viewModeSkips;
       this.diag.sampleHeap();
     }
-    if (animate && progress < 1) {
+    if (looping || (animate && progress < 1)) {
       this.sched.request(() => this.paint(startedAt));
     }
   }
 
   private animationEnabled(): boolean {
-    return this.settings.visualStyle.animation.value &&
+    return this.settings.animation.enabled.value &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  private makeDataLabelFormatter(): (n: number) => string {
+    const unit = String(this.settings.dataLabels.displayUnits.value.value);
+    const precision = Number(this.settings.dataLabels.decimalPlaces.value);
+    const formatter = valueFormatter.create({
+      format: this.model?.format,
+      value: 1,
+      precision,
+    });
+    return (value) => {
+      if (!Number.isFinite(value)) return "";
+      const absolute = Math.abs(value);
+      let scale = 1;
+      let suffix = "";
+      const selectedUnit = unit === "auto"
+        ? absolute >= 1e12 ? "trillions"
+          : absolute >= 1e9 ? "billions"
+            : absolute >= 1e6 ? "millions"
+              : absolute >= 1e3 ? "thousands" : "none"
+        : unit;
+      if (selectedUnit === "trillions") { scale = 1e12; suffix = " tri"; }
+      else if (selectedUnit === "billions") { scale = 1e9; suffix = " bi"; }
+      else if (selectedUnit === "millions") { scale = 1e6; suffix = " mi"; }
+      else if (selectedUnit === "thousands") { scale = 1e3; suffix = " mil"; }
+      return `${formatter.format(value / scale)}${suffix}`;
+    };
   }
 
   private makeFormatter(format: string | undefined): (n: number) => string {
@@ -337,10 +364,11 @@ export class Visual implements IVisual {
     this.visualHelp.title = `Para usar ${option.label}: ${option.fields}`;
   }
 
-  private onVisualTypeChange = (): void => {
-    const option = getVisualOption(this.visualSelect.value);
+  private onVisualTypeChange = (type: string): void => {
+    const option = getVisualOption(type);
     if (this.animationEnabled()) this.renderer.startTransition();
     this.selectedType = option.key;
+    this.chartViewport.scrollLeft = 0;
     this.galleryPanel.querySelectorAll<HTMLButtonElement>("[data-visual]").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.visual === this.selectedType);
     });
@@ -348,8 +376,6 @@ export class Visual implements IVisual {
     this.animationStart = performance.now();
     this.renderer.invalidate();
     this.sched.request(() => this.paint(this.diag.now()));
-    this.root.classList.add("omnivisual--toolbar-collapsed");
-    this.visualSelect.blur();
     this.host.persistProperties({
       merge: [{
         objectName: "general",
@@ -503,6 +529,14 @@ export class Visual implements IVisual {
   };
 
   private onWheel = (e: WheelEvent): void => {
+    const canScrollHorizontally =
+      this.settings.layout.horizontalScroll.value &&
+      ["column", "histogram", "pareto"].includes(this.selectedType);
+    if (canScrollHorizontally && (e.shiftKey || e.deltaX !== 0)) {
+      e.preventDefault();
+      this.chartViewport.scrollLeft += e.deltaX || e.deltaY;
+      return;
+    }
     if (this.selectedType !== "table" &&
         this.selectedType !== "matrix" &&
         this.selectedType !== "ranking" &&
@@ -527,53 +561,13 @@ export class Visual implements IVisual {
   public getFormattingModel(): powerbi.visuals.FormattingModel {
     const type = this.selectedType;
     const display = this.settings.display;
+    const labels = this.settings.dataLabels;
+    const axes = this.settings.axes;
+    const grid = this.settings.grid;
+    const legend = this.settings.legend;
+    const layout = this.settings.layout;
     const style = this.settings.visualStyle;
     const displayNames = new Set([
-      "showToolbar",
-      "showFieldGuide",
-      "showInfo",
-      "showTooltips",
-      "showTitle",
-      "title",
-      "showSubtitle",
-      "subtitle",
-      "titleAlignment",
-      "titleSize",
-      "subtitleSize",
-      "showBorder",
-    ]);
-    const axisTypes: VisualType[] = [
-      "column", "bar", "line", "area", "heatmap", "scatter",
-      "map", "funnel", "waterfall", "pareto", "histogram", "radar",
-    ];
-    if (axisTypes.includes(type)) {
-      [
-        "dataLabels",
-        "showGrid",
-        "horizontalGrid",
-        "verticalGrid",
-        "showCategoryLabels",
-        "showValueLabels",
-      ].forEach((name) => displayNames.add(name));
-    }
-    if (type === "line" || type === "scatter") {
-      displayNames.add("showMarkers");
-    }
-    if (type === "pie" || type === "donut" || type === "treemap") {
-      displayNames.add("showLegend");
-      displayNames.add("dataLabels");
-      displayNames.add("showCategoryLabels");
-    }
-    if (type === "table" || type === "matrix" || type === "ranking") {
-      ["dataLabels", "showCategoryLabels", "tableGrid", "rowAlternation"].forEach((name) => displayNames.add(name));
-    }
-    if (type === "gauge") {
-      ["gaugeMin", "gaugeMax"].forEach((name) => displayNames.add(name));
-    }
-    if (type === "bullet") {
-      ["dataLabels", "showCategoryLabels", "showValueLabels"].forEach((name) => displayNames.add(name));
-    }
-    display.slices = [
       display.showToolbar,
       display.showFieldGuide,
       display.showInfo,
@@ -585,42 +579,71 @@ export class Visual implements IVisual {
       display.titleAlignment,
       display.titleSize,
       display.subtitleSize,
-      display.dataLabels,
-      display.showLegend,
-      display.showGrid,
-      display.horizontalGrid,
-      display.verticalGrid,
-      display.showCategoryLabels,
-      display.showValueLabels,
-      display.showMarkers,
-      display.tableGrid,
-      display.rowAlternation,
-      display.showBorder,
-      display.gaugeMin,
-      display.gaugeMax,
-    ].filter((slice) => displayNames.has(slice.name));
-
-    const styleNames = new Set([
-      "useThemeColors",
-      "transparentBackground",
-      "fontFamily",
-      "fontSize",
-      "animation",
     ]);
-    if (!style.useThemeColors.value) {
-      ["fill", "background", "textColor"].forEach((name) => styleNames.add(name));
-    }
-    if (!style.useThemeColors.value && display.showBorder.value) styleNames.add("borderColor");
-    if (type === "column" || type === "bar" || type === "area" || type === "histogram") {
-      ["gradient", "cornerRadius"].forEach((name) => styleNames.add(name));
-    }
-    if (type === "line" || type === "area" || type === "radar" || type === "pareto") styleNames.add("lineWidth");
-    if ((type === "line" || type === "scatter") && display.showMarkers.value) styleNames.add("markerSize");
-    if (display.showBorder.value) styleNames.add("borderWidth");
-    if (style.gradient.value || type === "waterfall") styleNames.add("gradientEnd");
-    style.slices = [
+    display.slices = [...displayNames];
+
+    const labelTypes: VisualType[] = [
+      "column", "bar", "line", "area", "heatmap", "scatter", "map",
+      "funnel", "waterfall", "pareto", "histogram", "pie", "donut",
+      "treemap", "bullet", "radar",
+    ];
+    const hasDataLabels = labelTypes.includes(type);
+    labels.slices = hasDataLabels
+      ? [
+          labels.enabled,
+          ...(labels.enabled.value
+            ? [
+                labels.color,
+                labels.fontSize,
+                labels.position,
+                labels.displayUnits,
+                labels.decimalPlaces,
+                labels.showBackground,
+                ...(labels.showBackground.value ? [labels.backgroundColor] : []),
+              ]
+            : []),
+        ]
+      : [];
+
+    const axisTypes: VisualType[] = [
+      "column", "bar", "line", "area", "heatmap", "scatter", "map",
+      "funnel", "waterfall", "pareto", "histogram", "radar", "bullet",
+    ];
+    axes.slices = axisTypes.includes(type)
+      ? [
+          axes.showCategoryLabels,
+          axes.showValueLabels,
+          ...(type === "line" || type === "scatter" ? [axes.showMarkers] : []),
+          ...(axes.showCategoryLabels.value || axes.showValueLabels.value ? [axes.color, axes.fontSize] : []),
+        ]
+      : [];
+    grid.slices = axisTypes.includes(type)
+      ? [
+          grid.showGrid,
+          grid.horizontalGrid,
+          grid.verticalGrid,
+          ...(grid.showGrid.value ? [grid.color, grid.width] : []),
+        ]
+      : [];
+
+    const legendTypes: VisualType[] = ["pie", "donut", "treemap"];
+    legend.slices = legendTypes.includes(type)
+      ? [legend.showLegend, ...(legend.showLegend.value ? [legend.position] : [])]
+      : [];
+
+    const barTypes: VisualType[] = ["column", "histogram", "pareto"];
+    layout.slices = barTypes.includes(type)
+      ? [
+          layout.barWidth,
+          layout.barSpacing,
+          ...(barTypes.includes(type) ? [layout.horizontalScroll] : []),
+        ]
+      : [];
+
+    const styleSlices = [
       style.useThemeColors,
       style.transparentBackground,
+      style.showBorder,
       style.fill,
       style.gradient,
       style.gradientEnd,
@@ -629,13 +652,52 @@ export class Visual implements IVisual {
       style.borderColor,
       style.borderWidth,
       style.cornerRadius,
-      style.fontFamily,
-      style.fontSize,
       style.lineWidth,
       style.markerSize,
-      style.animation,
-    ].filter((slice) => styleNames.has(slice.name));
-    this.settings.cards = [display, style];
+    ];
+    const styleNames = new Set(["useThemeColors", "transparentBackground", "showBorder"]);
+    if (!style.useThemeColors.value) {
+      ["fill", "background", "textColor", "gradientEnd"].forEach((name) => styleNames.add(name));
+    }
+    if (style.showBorder.value) {
+      styleNames.add("borderColor");
+      styleNames.add("borderWidth");
+    }
+    if (["column", "bar", "area", "histogram"].includes(type)) {
+      styleNames.add("gradient");
+      styleNames.add("cornerRadius");
+      if (style.gradient.value) styleNames.add("gradientEnd");
+    }
+    if (["line", "area", "radar", "pareto", "waterfall"].includes(type)) styleNames.add("lineWidth");
+    if ((type === "line" || type === "scatter") && axes.showMarkers.value) styleNames.add("markerSize");
+    style.slices = styleSlices.filter((slice) => styleNames.has(slice.name));
+
+    const animation = this.settings.animation;
+    animation.slices = [
+      animation.enabled,
+      animation.loop,
+      ...(animation.enabled.value && animation.loop.value ? [animation.duration] : []),
+    ];
+    const table = this.settings.table;
+    table.slices = ["table", "matrix", "ranking"].includes(type)
+      ? [table.grid, table.rowAlternation]
+      : [];
+    const gauge = this.settings.gauge;
+    gauge.slices = type === "gauge" ? [gauge.min, gauge.max] : [];
+
+    this.settings.cards = [
+      display,
+      labels,
+      axes,
+      grid,
+      legend,
+      layout,
+      style,
+      this.settings.typography,
+      animation,
+      table,
+      gauge,
+    ].filter((card) => card.slices.length > 0);
     return this.fmtService.buildFormattingModel(this.settings);
   }
 
@@ -647,7 +709,6 @@ export class Visual implements IVisual {
     this.canvas.removeEventListener("click", this.onClick);
     this.canvas.removeEventListener("contextmenu", this.onContext);
     this.canvas.removeEventListener("wheel", this.onWheel);
-    this.visualSelect.removeEventListener("change", this.onVisualTypeChange);
     this.root.removeEventListener("mouseleave", this.onRootLeave);
     this.host.tooltipService.hide({ immediately: true, isTouchEvent: false });
     this.renderer.invalidate();

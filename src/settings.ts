@@ -23,6 +23,49 @@ const markerSizeItems = [3, 5, 7, 9].map((value) => ({
   displayName: `${value}px`,
   value,
 }));
+const fontItems = [
+  "Segoe UI",
+  "Arial",
+  "Arial Black",
+  "Bahnschrift",
+  "Calibri",
+  "Cambria",
+  "Candara",
+  "Century Gothic",
+  "Comic Sans MS",
+  "Consolas",
+  "Courier New",
+  "DIN",
+  "Georgia",
+  "Impact",
+  "Lucida Console",
+  "Palatino Linotype",
+  "Tahoma",
+  "Times New Roman",
+  "Trebuchet MS",
+  "Verdana",
+].map((name) => ({
+  displayName: name,
+  value: `'${name}', sans-serif`,
+}));
+const dataLabelPositionItems = [
+  { displayName: "Automático", value: "auto" },
+  { displayName: "Extremidade externa", value: "outside" },
+  { displayName: "Extremidade interna", value: "inside" },
+  { displayName: "Centro", value: "center" },
+];
+const displayUnitItems = [
+  { displayName: "Automático", value: "auto" },
+  { displayName: "Nenhuma", value: "none" },
+  { displayName: "Milhares", value: "thousands" },
+  { displayName: "Milhões", value: "millions" },
+  { displayName: "Bilhões", value: "billions" },
+  { displayName: "Trilhões", value: "trillions" },
+];
+const legendPositionItems = [
+  { displayName: "Direita", value: "right" },
+  { displayName: "Inferior", value: "bottom" },
+];
 
 class GeneralCard extends formattingSettings.SimpleCard {
   name = "general";
@@ -249,6 +292,11 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
     displayName: "Cor da borda",
     value: { value: "#cbd5e1" },
   });
+  showBorder = new formattingSettings.ToggleSwitch({
+    name: "showBorder",
+    displayName: "Mostrar borda",
+    value: false,
+  });
   borderWidth = new formattingSettings.ItemDropdown({
     name: "borderWidth",
     displayName: "Espessura da borda",
@@ -321,9 +369,298 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
   ];
 }
 
+class DataLabelsCard extends formattingSettings.SimpleCard {
+  name = "dataLabels";
+  displayName = "Rótulos de dados";
+  enabled = new formattingSettings.ToggleSwitch({
+    name: "enabled",
+    displayName: "Mostrar rótulos",
+    value: false,
+  });
+  color = new formattingSettings.ColorPicker({
+    name: "color",
+    displayName: "Cor do texto",
+    value: { value: "#334155" },
+  });
+  fontSize = new formattingSettings.NumUpDown({
+    name: "fontSize",
+    displayName: "Tamanho da fonte (px)",
+    value: 11,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 32 },
+    },
+  });
+  position = new formattingSettings.ItemDropdown({
+    name: "position",
+    displayName: "Posição",
+    items: dataLabelPositionItems,
+    value: dataLabelPositionItems[0],
+  });
+  displayUnits = new formattingSettings.ItemDropdown({
+    name: "displayUnits",
+    displayName: "Unidades de exibição",
+    items: displayUnitItems,
+    value: displayUnitItems[0],
+  });
+  decimalPlaces = new formattingSettings.NumUpDown({
+    name: "decimalPlaces",
+    displayName: "Casas decimais",
+    value: 0,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 8 },
+    },
+  });
+  showBackground = new formattingSettings.ToggleSwitch({
+    name: "showBackground",
+    displayName: "Plano de fundo do rótulo",
+    value: false,
+  });
+  backgroundColor = new formattingSettings.ColorPicker({
+    name: "backgroundColor",
+    displayName: "Cor do plano de fundo",
+    value: { value: "#ffffff" },
+  });
+  slices = [
+    this.enabled,
+    this.color,
+    this.fontSize,
+    this.position,
+    this.displayUnits,
+    this.decimalPlaces,
+    this.showBackground,
+    this.backgroundColor,
+  ];
+}
+
+class AxesCard extends formattingSettings.SimpleCard {
+  name = "axes";
+  displayName = "Eixos";
+  showCategoryLabels = new formattingSettings.ToggleSwitch({
+    name: "showCategoryLabels",
+    displayName: "Rótulos das categorias",
+    value: true,
+  });
+  showValueLabels = new formattingSettings.ToggleSwitch({
+    name: "showValueLabels",
+    displayName: "Rótulos dos eixos",
+    value: true,
+  });
+  showMarkers = new formattingSettings.ToggleSwitch({
+    name: "showMarkers",
+    displayName: "Marcadores nas linhas",
+    value: true,
+  });
+  color = new formattingSettings.ColorPicker({
+    name: "color",
+    displayName: "Cor dos rótulos",
+    value: { value: "#64748b" },
+  });
+  fontSize = new formattingSettings.NumUpDown({
+    name: "fontSize",
+    displayName: "Tamanho da fonte (px)",
+    value: 10,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 },
+    },
+  });
+  slices = [this.showCategoryLabels, this.showValueLabels, this.showMarkers, this.color, this.fontSize];
+}
+
+class GridCard extends formattingSettings.SimpleCard {
+  name = "grid";
+  displayName = "Linhas de grade";
+  showGrid = new formattingSettings.ToggleSwitch({
+    name: "showGrid",
+    displayName: "Mostrar linhas de grade",
+    value: true,
+  });
+  horizontalGrid = new formattingSettings.ToggleSwitch({
+    name: "horizontalGrid",
+    displayName: "Linhas horizontais",
+    value: true,
+  });
+  verticalGrid = new formattingSettings.ToggleSwitch({
+    name: "verticalGrid",
+    displayName: "Linhas verticais",
+    value: true,
+  });
+  color = new formattingSettings.ColorPicker({
+    name: "color",
+    displayName: "Cor da grade",
+    value: { value: "#94a3b8" },
+  });
+  width = new formattingSettings.NumUpDown({
+    name: "width",
+    displayName: "Espessura (px)",
+    value: 1,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 1 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 4 },
+    },
+  });
+  slices = [this.showGrid, this.horizontalGrid, this.verticalGrid, this.color, this.width];
+}
+
+class LegendCard extends formattingSettings.SimpleCard {
+  name = "legend";
+  displayName = "Legenda";
+  showLegend = new formattingSettings.ToggleSwitch({
+    name: "showLegend",
+    displayName: "Mostrar legenda",
+    value: true,
+  });
+  position = new formattingSettings.ItemDropdown({
+    name: "position",
+    displayName: "Posição",
+    items: legendPositionItems,
+    value: legendPositionItems[0],
+  });
+  slices = [this.showLegend, this.position];
+}
+
+class LayoutCard extends formattingSettings.SimpleCard {
+  name = "layout";
+  displayName = "Barras e espaçamento";
+  barWidth = new formattingSettings.NumUpDown({
+    name: "barWidth",
+    displayName: "Largura máxima da barra (px)",
+    value: 36,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 2 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 120 },
+    },
+  });
+  barSpacing = new formattingSettings.NumUpDown({
+    name: "barSpacing",
+    displayName: "Espaçamento mínimo (px)",
+    value: 8,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 80 },
+    },
+  });
+  horizontalScroll = new formattingSettings.ToggleSwitch({
+    name: "horizontalScroll",
+    displayName: "Rolagem horizontal",
+    value: false,
+  });
+  slices = [this.barWidth, this.barSpacing, this.horizontalScroll];
+}
+
+class TypographyCard extends formattingSettings.SimpleCard {
+  name = "typography";
+  displayName = "Tipografia";
+  fontFamily = new formattingSettings.ItemDropdown({
+    name: "fontFamily",
+    displayName: "Família da fonte",
+    items: fontItems,
+    value: fontItems[0],
+  });
+  fontSize = new formattingSettings.NumUpDown({
+    name: "fontSize",
+    displayName: "Tamanho geral (px)",
+    value: 12,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 32 },
+    },
+  });
+  slices = [this.fontFamily, this.fontSize];
+}
+
+class AnimationCard extends formattingSettings.SimpleCard {
+  name = "animation";
+  displayName = "Animação";
+  enabled = new formattingSettings.ToggleSwitch({
+    name: "enabled",
+    displayName: "Animação de transição",
+    value: true,
+  });
+  loop = new formattingSettings.ToggleSwitch({
+    name: "loop",
+    displayName: "Loop contínuo",
+    value: false,
+  });
+  duration = new formattingSettings.NumUpDown({
+    name: "duration",
+    displayName: "Duração do ciclo (ms)",
+    value: 1200,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 300 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 10000 },
+    },
+  });
+  slices = [this.enabled, this.loop, this.duration];
+}
+
+class TableCard extends formattingSettings.SimpleCard {
+  name = "table";
+  displayName = "Tabela e matriz";
+  grid = new formattingSettings.ToggleSwitch({
+    name: "grid",
+    displayName: "Linhas da tabela",
+    value: true,
+  });
+  rowAlternation = new formattingSettings.ToggleSwitch({
+    name: "rowAlternation",
+    displayName: "Alternar fundo das linhas",
+    value: true,
+  });
+  slices = [this.grid, this.rowAlternation];
+}
+
+class GaugeCard extends formattingSettings.SimpleCard {
+  name = "gauge";
+  displayName = "Escala do medidor";
+  min = new formattingSettings.NumUpDown({
+    name: "min",
+    displayName: "Mínimo",
+    value: 0,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: -1000000000 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 1000000000 },
+    },
+  });
+  max = new formattingSettings.NumUpDown({
+    name: "max",
+    displayName: "Máximo",
+    value: 100,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: -1000000000 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 1000000000 },
+    },
+  });
+  slices = [this.min, this.max];
+}
+
 export class VisualSettings extends formattingSettings.Model {
   general = new GeneralCard();
   display = new DisplayCard();
+  dataLabels = new DataLabelsCard();
+  axes = new AxesCard();
+  grid = new GridCard();
+  legend = new LegendCard();
+  layout = new LayoutCard();
   visualStyle = new VisualStyleCard();
-  cards = [this.general, this.display, this.visualStyle];
+  typography = new TypographyCard();
+  animation = new AnimationCard();
+  table = new TableCard();
+  gauge = new GaugeCard();
+  cards = [
+    this.general,
+    this.display,
+    this.dataLabels,
+    this.axes,
+    this.grid,
+    this.legend,
+    this.layout,
+    this.visualStyle,
+    this.typography,
+    this.animation,
+    this.table,
+    this.gauge,
+  ];
 }
