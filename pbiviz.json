@@ -5,7 +5,7 @@
     "guid": "OmniVisualBIStudio0a9f3c7d",
     "visualClassName": "Visual",
     "version": "0.2.0.0",
-    "description": "Biblioteca de visuais executivos com galeria, temas e formatação contextual.",
+    "description": "Biblioteca de visuais executivos com galeria e formatação contextual.",
     "supportUrl": "https://github.com/rehkkj/omnivisual/issues",
     "gitHubUrl": "https://github.com/rehkkj/omnivisual"
   },
@@ -15,7 +15,7 @@
     "email": "205036212+rehkkj@users.noreply.github.com"
   },
   "assets": {
-    "icon": "assets/icon.png"
+    "icon": "assets/icon.svg"
   },
   "externalJS": [],
   "style": "style/visual.less",

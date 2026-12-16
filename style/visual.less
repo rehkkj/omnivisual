@@ -123,17 +123,20 @@
     background: #eef6fc;
     box-shadow: inset 3px 0 #075a8f;
   }
-  &__chart-viewport {
+  &__canvas-viewport {
+    display: flex;
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
-    overflow-x: hidden;
-    overflow-y: hidden;
+    overflow: hidden;
   }
+  &__canvas-viewport--scroll { overflow-x: auto; }
 
   canvas {
     display: block;
     flex: 0 0 auto;
+    max-width: none;
+    min-height: 0;
   }
 }
 

@@ -6,8 +6,8 @@ Visual personalizado para Power BI com foco em relatórios corporativos e execut
 
 - Galeria visual de tipos de gráfico, com nome, finalidade e campos necessários.
 - Seleção de visual em poucos cliques, sem depender de uma lista suspensa escondida.
-- Três temas de aparência prontos: Executive, Institucional e Dark premium.
 - Painel de formatação contextual: as opções exibidas variam conforme o tipo de visual.
+- Formatação de rótulos, tipografia, layout, rolagem horizontal e animação configuráveis.
 - Interface redesenhada com hierarquia, espaçamento, estados de seleção e adaptação a espaços estreitos.
 - Mantém o GUID do visual para permitir atualização da mesma identidade no Power BI.
 - Mantém a arquitetura de renderização Canvas, seleção de dados, tooltips, paginação e testes que já existiam no projeto.
@@ -53,9 +53,9 @@ Arraste os campos para os respectivos buckets do visual no painel de dados do Po
 
 ## Formatação
 
-O painel nativo de formatação do Power BI apresenta opções contextuais, incluindo título/subtítulo, rótulos, legenda, grade, cores, bordas, tipografia, espessura de linhas, marcadores e limites do medidor, conforme aplicável ao visual selecionado.
+O painel nativo de formatação do Power BI apresenta cartões expansíveis e opções contextuais, incluindo título/subtítulo, rótulos de dados (cor, posição, unidades, casas decimais e fundo), legenda, grade, cores, bordas, tipografia, espessura de linhas, marcadores, espaçamento/largura das barras, rolagem horizontal e animação, conforme aplicável ao visual selecionado.
 
-Os temas prontos alteram a paleta do visual por meio das propriedades persistidas do Power BI. Para personalização detalhada, use **Formatar visual**.
+O visual usa o ícone vetorial SVG definido em `assets/icon.svg`. Para personalização detalhada, use **Formatar visual**.
 
 ## Gerar o `.pbiviz` sem instalar ferramentas no computador
 
