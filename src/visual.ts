@@ -25,6 +25,7 @@ export class Visual implements IVisual {
   private visualSelect: HTMLSelectElement;
   private canvasViewport: HTMLDivElement;
   private galleryButton: HTMLButtonElement;
+  private matrixToggleButton: HTMLButtonElement;
   private galleryPanel: HTMLDivElement;
   private visualHelp: HTMLSpanElement;
   private canvas: HTMLCanvasElement;
@@ -39,8 +40,11 @@ export class Visual implements IVisual {
   private lastDataView: powerbi.DataView | undefined;
   private fmt: (n: number) => string = (n) => String(n);
   private dataLabelFmt: (n: number) => string = (n) => String(n);
+  private hasHighlights = false;
   private layout: CanvasVisualLayout | null = null;
   private selected = new Set<number>();
+  private previousSelected = new Set<number>();
+  private selectedCategoryKeys = new Set<string>();
   private width = 0; private height = 0;
   private fg = "#333"; private bg = "#fff";
   private themeColorForKey: (key: string) => string = (key) => key;
@@ -49,6 +53,7 @@ export class Visual implements IVisual {
   private mouse: MouseEvent | null = null;
   private mouseRaf = 0;
   private animationStart = 0;
+  private selectionAnimationStart = 0;
   private selectedType: VisualType = "column";
 
   constructor(options: VisualConstructorOptions) {
@@ -75,6 +80,11 @@ export class Visual implements IVisual {
     this.galleryButton.type = "button";
     this.galleryButton.textContent = "▦  Explorar visuais";
     this.galleryButton.setAttribute("aria-expanded", "false");
+    this.matrixToggleButton = document.createElement("button");
+    this.matrixToggleButton.className = "omnivisual__gallery-trigger";
+    this.matrixToggleButton.type = "button";
+    this.matrixToggleButton.textContent = "Recolher matriz";
+    this.matrixToggleButton.hidden = true;
     this.galleryPanel = document.createElement("div");
     this.galleryPanel.className = "omnivisual__gallery";
     this.galleryPanel.hidden = true;
@@ -107,7 +117,7 @@ export class Visual implements IVisual {
     this.galleryPanel.append(galleryHeading, galleryHint, galleryGrid);
     this.visualHelp = document.createElement("span");
     this.visualHelp.className = "omnivisual__help";
-    this.toolbar.append(typeLabel, this.galleryButton, this.visualHelp);
+    this.toolbar.append(typeLabel, this.galleryButton, this.matrixToggleButton, this.visualHelp);
     this.canvasViewport = document.createElement("div");
     this.canvasViewport.className = "omnivisual__canvas-viewport";
     this.canvas = document.createElement("canvas");
@@ -117,6 +127,7 @@ export class Visual implements IVisual {
       this.galleryPanel.hidden = !this.galleryPanel.hidden;
       this.galleryButton.setAttribute("aria-expanded", String(!this.galleryPanel.hidden));
     });
+    this.matrixToggleButton.addEventListener("click", this.onMatrixExpansionToggle);
     options.element.appendChild(this.root);
     this.renderer = new CanvasVisualRenderer(this.canvas);
     this.visualSelect.addEventListener("change", this.onVisualTypeChange);
@@ -137,7 +148,9 @@ export class Visual implements IVisual {
     const t0 = this.diag.now();
     const type = options.type;
     const dv = options.dataViews?.[0];
-    const previousVisualType = this.settings.general.chartType.value.value;
+    const previousAnimation = this.settings.visualStyle.animation.value;
+    const previousAnimationLoop = this.settings.animation.loop.value;
+    const previousAnimationDuration = this.settings.animation.duration.value;
 
     this.settings = this.fmtService.populateFormattingSettingsModel(VisualSettings, dv);
     this.toolbar.style.display = this.settings.display.showToolbar.value ? "" : "none";
@@ -147,26 +160,37 @@ export class Visual implements IVisual {
       this.host.tooltipService.hide({ immediately: true, isTouchEvent: false });
     }
     this.diag.enabled = this.settings.general.debug.value;
-    const formattingChanged =
-      (type & powerbi.VisualUpdateType.FormattingSubSelectionChange) !== 0 ||
-      (type & powerbi.VisualUpdateType.FormatModeChange) !== 0;
     const dataUpdate = (type & powerbi.VisualUpdateType.Data) !== 0;
     const newDataView = dv !== undefined && dv !== this.lastDataView;
     const dataChanged = dataUpdate || newDataView;
-    if (this.model && (dataChanged || formattingChanged) && this.animationEnabled()) {
-      this.renderer.startTransition();
-    }
     if (dataChanged) this.host.tooltipService.hide({ immediately: true, isTouchEvent: false });
-    if (formattingChanged) this.animationStart = performance.now();
-    if (previousVisualType !== this.settings.general.chartType.value.value) {
-      this.selectedType = getVisualOption(String(this.settings.general.chartType.value.value)).key;
+    const configuredType = getVisualOption(String(this.settings.general.chartType.value.value)).key;
+    if (this.selectedType !== configuredType) {
+      this.selectedType = configuredType;
+      this.animationStart = performance.now();
       this.visualSelect.value = this.selectedType;
       this.galleryPanel.querySelectorAll<HTMLButtonElement>("[data-visual]").forEach((button) => {
         button.classList.toggle("is-active", button.dataset.visual === this.selectedType);
       });
       this.updateVisualHelp();
-      this.animationStart = performance.now();
       this.renderer.invalidate();
+    }
+    if (
+      (!previousAnimation && this.settings.visualStyle.animation.value) ||
+      previousAnimationLoop !== this.settings.animation.loop.value ||
+      previousAnimationDuration !== this.settings.animation.duration.value
+    ) {
+      this.animationStart = performance.now();
+    }
+    this.matrixToggleButton.hidden = this.selectedType !== "matrix";
+    if (this.selectedType === "matrix") {
+      this.matrixToggleButton.textContent = this.renderer.areAllMatrixGroupsExpanded()
+        ? "Recolher matriz"
+        : "Expandir matriz";
+      this.matrixToggleButton.setAttribute(
+        "aria-expanded",
+        String(this.renderer.areAllMatrixGroupsExpanded()),
+      );
     }
 
     // Mudança só de modo de exibição: nada a redesenhar.
@@ -187,19 +211,43 @@ export class Visual implements IVisual {
       }
       this.lastDataView = dv;
       const tt = this.diag.now();
+      const previousModel = this.model;
       this.model = buildModel(dv);
+      this.hasHighlights = this.model?.highlights?.some(Number.isFinite) ?? false;
       this.diag.stats.transformMs = this.diag.enabled ? performance.now() - tt : 0;
       this.renderer.invalidate();
-      this.animationStart = performance.now();
-      this.selected.clear();
+      const visualDataSame = this.sameVisualData(previousModel, this.model);
+      if (!visualDataSame) {
+        this.animationStart = performance.now();
+      }
+      if (!this.sameHighlights(previousModel, this.model)) {
+        this.selectionAnimationStart = performance.now();
+        this.previousSelected = visualDataSame ? new Set(this.selected) : new Set();
+        if (visualDataSame && previousModel?.highlights) {
+          for (let index = 0; index < previousModel.highlights.length; index++) {
+            if (Number.isFinite(previousModel.highlights[index])) this.previousSelected.add(index);
+          }
+        }
+      }
+      if (this.model?.highlights?.some(Number.isFinite)) {
+        this.selected.clear();
+        this.selectedCategoryKeys.clear();
+      } else {
+        this.syncSelectedCategories();
+      }
       this.diag.stats.received = this.model?.rowCount ?? 0;
       this.fmt = this.makeFormatter(this.model?.format);
     }
 
     const w = Math.max(1, Math.floor(options.viewport.width));
-    const h = Math.max(1, Math.floor(options.viewport.height));
     this.width = w;
-    this.height = h;
+    this.height = Math.max(
+      1,
+      Math.floor(
+        this.canvasViewport.clientHeight ||
+          options.viewport.height - (this.toolbar.style.display === "none" ? 0 : this.toolbar.offsetHeight),
+      ),
+    );
     const horizontalScroll =
       this.selectedType === "column" && this.settings.layout.horizontalScroll.value;
     this.canvasViewport.classList.toggle("omnivisual__canvas-viewport--scroll", horizontalScroll);
@@ -248,6 +296,9 @@ export class Visual implements IVisual {
     const cycle = loop ? (elapsed % (duration * 2)) / duration : Math.min(1, elapsed / duration);
     const phase = loop && cycle > 1 ? 2 - cycle : cycle;
     const progress = 1 - Math.pow(1 - Math.min(1, phase), 3);
+    const selectionProgress = animate && this.selectionAnimationStart
+      ? Math.min(1, (performance.now() - this.selectionAnimationStart) / 220)
+      : 1;
     const res = this.renderer.draw(this.model, {
       type,
       fill: this.settings.visualStyle.useThemeColors.value
@@ -289,6 +340,13 @@ export class Visual implements IVisual {
       dataLabelFontSize: Number(this.settings.dataLabels.fontSize.value),
       barWidth: Number(this.settings.layout.barWidth.value),
       barSpacing: Number(this.settings.layout.barSpacing.value),
+      selectionProgress,
+      tableRowHeight: Number(this.settings.table.rowHeight.value),
+      tableCategoryWidth: Number(this.settings.table.categoryWidth.value),
+      tableSortBy: String(this.settings.table.sortBy.value.value),
+      tableSortOrder: String(this.settings.table.sortOrder.value.value),
+      tableShowHeader: this.settings.table.showHeader.value,
+      tableShowRank: this.settings.table.showRank.value,
       showLegend: this.settings.display.showLegend.value,
       showGrid: this.settings.display.showGrid.value,
       horizontalGrid: this.settings.display.horizontalGrid.value,
@@ -302,6 +360,8 @@ export class Visual implements IVisual {
       gaugeMin: this.settings.display.gaugeMin.value,
       gaugeMax: this.settings.display.gaugeMax.value,
       selected: this.selected,
+      previousSelected: this.previousSelected,
+      hasHighlights: this.hasHighlights,
       formatValue: this.fmt,
       labelOf: (i) => String(this.model?.category?.values[i] ?? ""),
       debugLines: this.diag.enabled ? this.diag.lines() : null,
@@ -309,6 +369,7 @@ export class Visual implements IVisual {
       fontSize: Number(this.settings.visualStyle.fontSize.value),
     });
     this.layout = res.layout;
+    if (selectionProgress >= 1) this.previousSelected.clear();
     if (this.diag.enabled) {
       const now = performance.now();
       this.diag.stats.rendered = res.drawn;
@@ -317,8 +378,68 @@ export class Visual implements IVisual {
       this.diag.stats.skippedRenders = this.sched.coalesced + this.viewModeSkips;
       this.diag.sampleHeap();
     }
-    if (animate && (loop || progress < 1)) {
+    if ((animate && (loop || progress < 1)) || selectionProgress < 1) {
       this.sched.request(() => this.paint(startedAt));
+    }
+  }
+
+  private sameVisualData(previous: Model | null, next: Model | null): boolean {
+    if (!previous || !next || previous.rowCount !== next.rowCount) return false;
+    const equalArray = (
+      left: Float64Array | null,
+      right: Float64Array | null,
+    ): boolean => {
+      if (left === right) return true;
+      if (!left || !right || left.length !== right.length) return false;
+      for (let index = 0; index < left.length; index++) {
+        if (!Object.is(left[index], right[index])) return false;
+      }
+      return true;
+    };
+    const equalCategory = (
+      left: powerbi.DataViewCategoryColumn | null,
+      right: powerbi.DataViewCategoryColumn | null,
+    ): boolean => {
+      if (left === right) return true;
+      if (!left || !right || left.values.length !== right.values.length) return false;
+      for (let index = 0; index < left.values.length; index++) {
+        if (!Object.is(left.values[index], right.values[index])) return false;
+      }
+      return true;
+    };
+    return equalArray(previous.values, next.values) &&
+      equalArray(previous.xValues, next.xValues) &&
+      equalArray(previous.yValues, next.yValues) &&
+      equalArray(previous.latitude, next.latitude) &&
+      equalArray(previous.longitude, next.longitude) &&
+      equalArray(previous.targetValues, next.targetValues) &&
+      equalCategory(previous.category, next.category) &&
+      equalCategory(previous.subcategory, next.subcategory);
+  }
+
+  private sameHighlights(previous: Model | null, next: Model | null): boolean {
+    const previousHighlights = previous?.highlights;
+    const nextHighlights = next?.highlights;
+    const left = previousHighlights?.some(Number.isFinite) ? previousHighlights : null;
+    const right = nextHighlights?.some(Number.isFinite) ? nextHighlights : null;
+    if (left === right) return true;
+    if (!left || !right || left.length !== right.length) return false;
+    for (let index = 0; index < left.length; index++) {
+      if (!Object.is(left[index], right[index])) return false;
+    }
+    return true;
+  }
+
+  private categoryKey(index: number): string {
+    const value = this.model?.category?.values[index];
+    return `${typeof value}:${String(value ?? "")}`;
+  }
+
+  private syncSelectedCategories(): void {
+    this.selected.clear();
+    if (!this.model?.category || this.selectedCategoryKeys.size === 0) return;
+    for (let index = 0; index < this.model.category.values.length; index++) {
+      if (this.selectedCategoryKeys.has(this.categoryKey(index))) this.selected.add(index);
     }
   }
 
@@ -368,8 +489,15 @@ export class Visual implements IVisual {
 
   private onVisualTypeChange = (): void => {
     const option = getVisualOption(this.visualSelect.value);
-    if (this.animationEnabled()) this.renderer.startTransition();
     this.selectedType = option.key;
+    this.matrixToggleButton.hidden = this.selectedType !== "matrix";
+    if (this.selectedType === "matrix") {
+      const expanded = this.renderer.areAllMatrixGroupsExpanded();
+      this.matrixToggleButton.textContent = expanded
+        ? "Recolher matriz"
+        : "Expandir matriz";
+      this.matrixToggleButton.setAttribute("aria-expanded", String(expanded));
+    }
     this.galleryPanel.querySelectorAll<HTMLButtonElement>("[data-visual]").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.visual === this.selectedType);
     });
@@ -386,6 +514,13 @@ export class Visual implements IVisual {
         properties: { chartType: option.key },
       }],
     });
+  };
+
+  private onMatrixExpansionToggle = (): void => {
+    const expanded = this.renderer.toggleMatrixExpansion();
+    this.matrixToggleButton.textContent = expanded ? "Recolher matriz" : "Expandir matriz";
+    this.matrixToggleButton.setAttribute("aria-expanded", String(expanded));
+    this.sched.request(() => this.paint(this.diag.now()));
   };
 
   private onRootLeave = (): void => {
@@ -515,19 +650,43 @@ export class Visual implements IVisual {
     const pos = this.hit(e);
     if (pos < 0) {
       this.selection.clear();
+      this.previousSelected = new Set(this.selected);
       this.selected.clear();
+      this.selectedCategoryKeys.clear();
     } else if (this.model.category) {
       const idx = L.index[pos];
       if (idx === undefined) return;
-      this.selection.select(this.idFor(idx), e.ctrlKey || e.metaKey);
-      if (e.ctrlKey || e.metaKey) {
-        if (!this.selected.delete(idx)) this.selected.add(idx);
-      } else {
-        const only = this.selected.size === 1 && this.selected.has(idx);
-        this.selected.clear();
-        if (!only) this.selected.add(idx);
+      if (this.selectedType === "matrix" && L.matrixRowKinds?.[pos] === 1) {
+        const groupKey = L.matrixGroupKeys?.[pos];
+        if (groupKey) {
+          const allExpanded = this.renderer.toggleMatrixGroup(groupKey);
+          this.matrixToggleButton.textContent = allExpanded ? "Recolher matriz" : "Expandir matriz";
+          this.matrixToggleButton.setAttribute("aria-expanded", String(allExpanded));
+          this.sched.request(() => this.paint(this.diag.now()));
+          return;
+        }
       }
+      this.previousSelected = new Set(this.selected);
+      const key = this.categoryKey(idx);
+      const multiSelect = e.ctrlKey || e.metaKey;
+      const onlySelected = !multiSelect &&
+        this.selectedCategoryKeys.size === 1 &&
+        this.selectedCategoryKeys.has(key);
+      if (onlySelected) {
+        this.selection.clear();
+      } else {
+        this.selection.select(this.idFor(idx), multiSelect);
+      }
+      if (multiSelect) {
+        if (this.selectedCategoryKeys.has(key)) this.selectedCategoryKeys.delete(key);
+        else this.selectedCategoryKeys.add(key);
+      } else {
+        this.selectedCategoryKeys.clear();
+        if (!onlySelected) this.selectedCategoryKeys.add(key);
+      }
+      this.syncSelectedCategories();
     }
+    this.selectionAnimationStart = performance.now();
     this.sched.request(() => this.paint(this.diag.now()));
   };
 
@@ -536,9 +695,9 @@ export class Visual implements IVisual {
         this.selectedType !== "matrix" &&
         this.selectedType !== "ranking" &&
         this.selectedType !== "bullet") return;
-    if (!this.model || !this.layout || this.model.rowCount <= this.layout.count) return;
+    if (!this.model || !this.layout || this.layout.total <= this.layout.count) return;
     e.preventDefault();
-    this.renderer.scrollRows(e.deltaY > 0 ? 3 : -3, this.model.rowCount);
+    this.renderer.scrollRows(e.deltaY > 0 ? 3 : -3, this.layout.total);
     this.sched.request(() => this.paint(this.diag.now()));
   };
 
@@ -658,11 +817,19 @@ export class Visual implements IVisual {
       this.settings.animation.duration,
     ];
 
+    const tableTypes: VisualType[] = ["table", "matrix", "ranking"];
+    const tableNames = new Set(["rowHeight", "categoryWidth", "sortBy", "sortOrder", "showHeader"]);
+    if (type === "ranking") tableNames.add("showRank");
+    this.settings.table.slices = this.settings.table.slices.filter((slice) =>
+      tableNames.has(slice.name),
+    );
+
     const styleNames = new Set([
       "useThemeColors",
       "transparentBackground",
       "fontFamily",
       "fontSize",
+      "animation",
     ]);
     if (!style.useThemeColors.value) {
       ["fill", "background", "textColor"].forEach((name) => styleNames.add(name));
@@ -698,6 +865,7 @@ export class Visual implements IVisual {
       this.settings.dataLabels,
       this.settings.layout,
       this.settings.animation,
+      ...(tableTypes.includes(type) ? [this.settings.table] : []),
       style,
     ];
     return this.fmtService.buildFormattingModel(this.settings);

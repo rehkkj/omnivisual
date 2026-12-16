@@ -50,6 +50,16 @@ const fontItems = [
   "Segoe UI Emoji", "Segoe UI Historic", "SimSun", "Sitka", "Sylfaen", "Symbol",
   "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana", "Webdings", "Wingdings",
 ].map((font) => ({ displayName: font, value: font }));
+const tableSortByItems = [
+  { displayName: "Automático", value: "auto" },
+  { displayName: "Categoria", value: "category" },
+  { displayName: "Valor", value: "value" },
+];
+const tableSortOrderItems = [
+  { displayName: "Automático", value: "auto" },
+  { displayName: "Crescente", value: "ascending" },
+  { displayName: "Decrescente", value: "descending" },
+];
 
 class GeneralCard extends formattingSettings.SimpleCard {
   name = "general";
@@ -346,6 +356,59 @@ class AnimationCard extends formattingSettings.SimpleCard {
   slices = [this.loop, this.duration];
 }
 
+class TableCard extends formattingSettings.SimpleCard {
+  name = "table";
+  displayName = "Tabela, matriz e ranking";
+  rowHeight = new formattingSettings.NumUpDown({
+    name: "rowHeight",
+    displayName: "Altura da linha (px)",
+    value: 28,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 20 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 56 },
+    },
+  });
+  categoryWidth = new formattingSettings.NumUpDown({
+    name: "categoryWidth",
+    displayName: "Largura da coluna de categoria (%)",
+    value: 60,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 30 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 80 },
+    },
+  });
+  sortBy = new formattingSettings.ItemDropdown({
+    name: "sortBy",
+    displayName: "Ordenar por",
+    items: tableSortByItems,
+    value: tableSortByItems[0],
+  });
+  sortOrder = new formattingSettings.ItemDropdown({
+    name: "sortOrder",
+    displayName: "Ordem",
+    items: tableSortOrderItems,
+    value: tableSortOrderItems[0],
+  });
+  showHeader = new formattingSettings.ToggleSwitch({
+    name: "showHeader",
+    displayName: "Mostrar cabeçalho",
+    value: true,
+  });
+  showRank = new formattingSettings.ToggleSwitch({
+    name: "showRank",
+    displayName: "Mostrar posição no ranking",
+    value: true,
+  });
+  slices = [
+    this.rowHeight,
+    this.categoryWidth,
+    this.sortBy,
+    this.sortOrder,
+    this.showHeader,
+    this.showRank,
+  ];
+}
+
 class VisualStyleCard extends formattingSettings.SimpleCard {
   name = "visualStyle";
   displayName = "Aparência";
@@ -462,6 +525,15 @@ export class VisualSettings extends formattingSettings.Model {
   dataLabels = new DataLabelsCard();
   layout = new LayoutCard();
   animation = new AnimationCard();
+  table = new TableCard();
   visualStyle = new VisualStyleCard();
-  cards = [this.general, this.display, this.dataLabels, this.layout, this.animation, this.visualStyle];
+  cards = [
+    this.general,
+    this.display,
+    this.dataLabels,
+    this.layout,
+    this.animation,
+    this.table,
+    this.visualStyle,
+  ];
 }

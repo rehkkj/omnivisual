@@ -42,6 +42,8 @@ export interface CanvasVisualOptions {
   gaugeMin: number;
   gaugeMax: number;
   selected: ReadonlySet<number>;
+  previousSelected: ReadonlySet<number>;
+  hasHighlights: boolean;
   formatValue: (value: number) => string;
   formatDataLabel: (value: number) => string;
   dataLabelColor: string;
@@ -51,6 +53,13 @@ export interface CanvasVisualOptions {
   dataLabelFontSize: number;
   barWidth: number;
   barSpacing: number;
+  selectionProgress: number;
+  tableRowHeight: number;
+  tableCategoryWidth: number;
+  tableSortBy: string;
+  tableSortOrder: string;
+  tableShowHeader: boolean;
+  tableShowRank: boolean;
   labelOf: (index: number) => string;
   debugLines: string[] | null;
   animation: boolean;
@@ -69,6 +78,17 @@ export interface CanvasVisualLayout extends Layout {
   centerY?: number;
   innerRadius?: number;
   outerRadius?: number;
+  matrixRowKinds?: Uint8Array;
+  matrixGroupKeys?: string[];
+}
+
+interface MatrixTableRow {
+  index: number;
+  category: string;
+  subcategory: string;
+  value: number;
+  groupKey: string;
+  isGroup: boolean;
 }
 
 const MAX_DRAWN_POINTS = 1400;
@@ -87,17 +107,23 @@ export class CanvasVisualRenderer {
   private dpr = 0;
   private topInset = 24;
   private rowHeight = 28;
+  private tableHeaderVisible = true;
   private reducedSource: Float64Array | null = null;
   private reducedBuckets = -1;
   private reduced: Reduced | null = null;
   private tableOffset = 0;
+  private matrixCollapsed = new Set<string>();
+  private matrixGroupKeys = new Set<string>();
+  private matrixExpanded = true;
   private rankingSource: Float64Array | null = null;
   private rankingIndices: Int32Array | null = null;
-  private previousFrame: HTMLCanvasElement;
-  private transitionActive = false;
+  private tableSortSource: Float64Array | null = null;
+  private tableSortCategory: Model["category"] = null;
+  private tableSortKey = "";
+  private tableSortIndices: Int32Array | null = null;
 
   private get plotLeft(): number {
-    return Math.max(30, Math.min(54, this.width * 0.15));
+    return Math.max(0, Math.min(54, this.width * 0.15, this.width - this.plotRight - 1));
   }
 
   private get plotRight(): number {
@@ -105,14 +131,13 @@ export class CanvasVisualRenderer {
   }
 
   private get plotBottom(): number {
-    return this.height < 150 ? 18 : 32;
+    return Math.min(this.height < 150 ? 18 : 32, Math.max(6, this.height * 0.12));
   }
 
   constructor(private canvas: HTMLCanvasElement) {
     const context = canvas.getContext("2d", { alpha: true });
     if (!context) throw new Error("Canvas 2D indisponível");
     this.ctx = context;
-    this.previousFrame = document.createElement("canvas");
   }
 
   resize(width: number, height: number, dpr: number): void {
@@ -134,23 +159,40 @@ export class CanvasVisualRenderer {
     this.tableOffset = 0;
     this.rankingSource = null;
     this.rankingIndices = null;
+    this.tableSortSource = null;
+    this.tableSortCategory = null;
+    this.tableSortKey = "";
+    this.tableSortIndices = null;
   }
 
-  startTransition(): void {
-    if (this.canvas.width <= 1 || this.canvas.height <= 1) return;
-    if (this.previousFrame.width !== this.canvas.width || this.previousFrame.height !== this.canvas.height) {
-      this.previousFrame.width = this.canvas.width;
-      this.previousFrame.height = this.canvas.height;
+  toggleMatrixExpansion(): boolean {
+    this.matrixExpanded = !this.matrixExpanded;
+    this.matrixCollapsed.clear();
+    if (!this.matrixExpanded) {
+      this.matrixGroupKeys.forEach((key) => this.matrixCollapsed.add(key));
     }
-    const previousContext = this.previousFrame.getContext("2d");
-    if (!previousContext) throw new Error("Canvas de transição indisponível");
-    previousContext.clearRect(0, 0, this.previousFrame.width, this.previousFrame.height);
-    previousContext.drawImage(this.canvas, 0, 0);
-    this.transitionActive = true;
+    this.tableOffset = 0;
+    return this.matrixExpanded;
+  }
+
+  toggleMatrixGroup(key: string): boolean {
+    if (this.matrixCollapsed.has(key)) this.matrixCollapsed.delete(key);
+    else this.matrixCollapsed.add(key);
+    this.matrixExpanded = this.matrixCollapsed.size === 0;
+    this.tableOffset = 0;
+    return this.matrixExpanded;
+  }
+
+  areAllMatrixGroupsExpanded(): boolean {
+    return this.matrixExpanded;
   }
 
   scrollRows(delta: number, totalRows: number): void {
-    const visibleRows = Math.max(1, Math.floor((this.height - this.topInset - this.plotBottom) / this.rowHeight));
+    const headerHeight = this.tableHeaderVisible ? this.rowHeight : 0;
+    const visibleRows = Math.max(
+      1,
+      Math.floor((this.height - this.topInset - this.plotBottom - headerHeight) / this.rowHeight),
+    );
     this.tableOffset = Math.max(0, Math.min(totalRows - visibleRows, this.tableOffset + delta));
   }
 
@@ -159,8 +201,18 @@ export class CanvasVisualRenderer {
     const hasTitle = options.showTitle && options.title.trim().length > 0;
     const hasSubtitle = options.showSubtitle && options.subtitle.trim().length > 0;
     this.topInset = hasTitle ? (hasSubtitle && this.height >= 120 ? 56 : 36) : 24;
-    if (this.height < 100) this.topInset = Math.min(this.topInset, 30);
-    this.rowHeight = Math.max(22, Math.min(48, options.fontSize + 14));
+    if (this.height < 100) this.topInset = Math.min(this.topInset, Math.max(8, this.height * 0.18));
+    this.tableHeaderVisible =
+      (options.type === "table" || options.type === "matrix" || options.type === "ranking") &&
+      options.tableShowHeader;
+    if (options.type === "table" || options.type === "matrix" || options.type === "ranking") {
+      const requestedRowHeight = Math.max(20, Math.min(56, options.tableRowHeight));
+      const rowsToFit = this.tableHeaderVisible ? 2 : 1;
+      const availableHeight = Math.max(1, this.height - this.topInset - this.plotBottom);
+      this.rowHeight = Math.min(requestedRowHeight, Math.max(14, availableHeight / rowsToFit));
+    } else {
+      this.rowHeight = Math.max(22, Math.min(48, options.fontSize + 14));
+    }
     this.clear(options.background, options.transparentBackground);
     ctx.font = `${options.fontSize}px ${options.fontFamily}`;
     ctx.textBaseline = "middle";
@@ -240,14 +292,6 @@ export class CanvasVisualRenderer {
     this.drawTitle(options);
     this.drawBorder(options);
     this.drawDebug(options);
-    if (this.transitionActive && options.animation && options.progress < 1) {
-      ctx.save();
-      ctx.globalAlpha = 1 - options.progress;
-      ctx.drawImage(this.previousFrame, 0, 0, this.width, this.height);
-      ctx.restore();
-    } else {
-      this.transitionActive = false;
-    }
     return result;
   }
 
@@ -518,19 +562,29 @@ export class CanvasVisualRenderer {
       (slot - Math.max(0, options.barSpacing)) * Math.max(20, Math.min(100, options.barWidth)) / 100,
     ));
     const progress = this.progress(options);
+    const stagger = reduced.count <= 1 ? 0 : Math.min(0.03, 0.65 / reduced.count);
+    const growthSpan = 1 - stagger * Math.max(0, reduced.count - 1);
+    const progressForBar = (index: number): number => {
+      if (!options.animation) return 1;
+      const local = Math.max(0, Math.min(1, (progress - index * stagger) / growthSpan));
+      return 1 - Math.pow(1 - local, 3);
+    };
     this.drawGrid(options, min, max, plotWidth, plotHeight, horizontal);
     this.setPaint(options, horizontal);
     const ctx = this.ctx;
     const highlights = model.highlights;
-    const hasHighlights = highlights?.some(Number.isFinite) ?? false;
-    ctx.globalAlpha = hasHighlights ? 0.24 : 1;
+    const hasHighlights = options.hasHighlights;
+    const hasSelection = options.selected.size > 0 || options.previousSelected.size > 0;
+    ctx.globalAlpha = hasHighlights || hasSelection ? 0.2 : 1;
     ctx.beginPath();
     for (let i = 0; i < reduced.count; i++) {
       const value = reduced.values[i];
       if (!Number.isFinite(value)) continue;
+      const barProgress = progressForBar(i);
+      if (barProgress <= 0) continue;
       const x = horizontal ? this.valueX(value, min, max, plotWidth) : this.plotLeft + i * slot + (slot - size) / 2;
       const y = horizontal ? this.topInset + i * slot + (slot - size) / 2 : this.valueY(value, min, max, plotHeight);
-      const extent = Math.max(1, Math.abs((horizontal ? x : y) - base) * progress);
+      const extent = Math.max(1, Math.abs((horizontal ? x : y) - base) * barProgress);
       if (horizontal) {
         this.addBarPath(value < 0 ? base - extent : base, y, extent, size, options.cornerRadius);
       } else {
@@ -539,26 +593,57 @@ export class CanvasVisualRenderer {
     }
     ctx.fill();
     ctx.globalAlpha = 1;
-    if (hasHighlights && highlights) {
+    if (hasHighlights || hasSelection) {
       ctx.fillStyle = options.useThemeColors
         ? options.themeColorForKey(`${model.measureName || "Default"} (destaque)`)
         : options.gradientEnd;
-      ctx.beginPath();
-      for (let i = 0; i < reduced.count; i++) {
-        const value = highlights[reduced.index[i]];
-        if (!Number.isFinite(value)) continue;
-        const x = horizontal ? this.valueX(value, min, max, plotWidth) : this.plotLeft + i * slot + (slot - size) / 2;
-        const y = horizontal ? this.topInset + i * slot + (slot - size) / 2 : this.valueY(value, min, max, plotHeight);
-        const extent = Math.max(1, Math.abs((horizontal ? x : y) - base));
+      const addOverlayBar = (indexInReduced: number, value: number): void => {
+        const x = horizontal
+          ? this.valueX(value, min, max, plotWidth)
+          : this.plotLeft + indexInReduced * slot + (slot - size) / 2;
+        const y = horizontal
+          ? this.topInset + indexInReduced * slot + (slot - size) / 2
+          : this.valueY(value, min, max, plotHeight);
+        const extent = Math.max(1, Math.abs((horizontal ? x : y) - base) * progressForBar(indexInReduced));
         if (horizontal) this.addBarPath(value < 0 ? base - extent : base, y, extent, size, options.cornerRadius);
         else this.addBarPath(x, value < 0 ? base : base - extent, size, extent, options.cornerRadius);
+      };
+      ctx.beginPath();
+      for (let i = 0; i < reduced.count; i++) {
+        const index = reduced.index[i];
+        const localSelected = options.selected.has(index);
+        const highlightedValue = highlights?.[index];
+        if (!localSelected && !Number.isFinite(highlightedValue)) continue;
+        const value = Number.isFinite(highlightedValue) ? highlightedValue : reduced.values[i];
+        if (progressForBar(i) > 0) addOverlayBar(i, value);
       }
+      const currentSelectionAlpha = options.selected.size > 0 || hasHighlights
+        ? options.selectionProgress
+        : 1;
+      ctx.globalAlpha = hasSelection && currentSelectionAlpha < 1 ? currentSelectionAlpha : 1;
       ctx.fill();
+      ctx.globalAlpha = 1;
+      if (options.previousSelected.size > 0) {
+        ctx.beginPath();
+        for (let i = 0; i < reduced.count; i++) {
+          const index = reduced.index[i];
+          if (
+            !options.previousSelected.has(index) ||
+            options.selected.has(index) ||
+            Number.isFinite(highlights?.[index]) ||
+            progressForBar(i) <= 0
+          ) continue;
+          addOverlayBar(i, reduced.values[i]);
+        }
+        ctx.globalAlpha = 1 - options.selectionProgress;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
     }
     if (options.dataLabels && reduced.count <= 40 && slot >= (horizontal ? 18 : 32)) {
       for (let i = 0; i < reduced.count; i++) {
         const value = reduced.values[i];
-        if (!Number.isFinite(value)) continue;
+        if (!Number.isFinite(value) || progressForBar(i) < 0.85) continue;
         const endpoint = horizontal ? this.valueX(value, min, max, plotWidth) : this.valueY(value, min, max, plotHeight);
         const x = horizontal ? endpoint : this.plotLeft + i * slot + slot / 2;
         const y = horizontal ? this.topInset + i * slot + slot / 2 : endpoint;
@@ -617,7 +702,7 @@ export class CanvasVisualRenderer {
     const count = Math.max(1, Math.ceil(reduced.count * this.progress(options)));
     const ctx = this.ctx;
     const highlights = model.highlights;
-    const hasHighlights = highlights?.some(Number.isFinite) ?? false;
+    const hasHighlights = options.hasHighlights;
     this.drawGrid(options, min, max, plotWidth, plotHeight, false);
     this.setPaint(options, false);
     ctx.lineWidth = options.lineWidth;
@@ -676,6 +761,21 @@ export class CanvasVisualRenderer {
         ctx.arc(x, y, options.markerSize, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+    if (options.selected.size > 0) {
+      ctx.fillStyle = options.gradientEnd;
+      ctx.globalAlpha = options.selectionProgress;
+      for (let i = 0; i < count; i++) {
+        if (!options.selected.has(reduced.index[i])) continue;
+        const value = reduced.values[i];
+        if (!Number.isFinite(value)) continue;
+        const x = this.plotLeft + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
+        const y = this.valueY(value, min, max, plotHeight);
+        ctx.beginPath();
+        ctx.arc(x, y, options.markerSize + 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
     if (options.dataLabels && reduced.count <= 12 && plotWidth / reduced.count >= 36) {
       for (let i = 0; i < count; i++) {
@@ -775,7 +875,7 @@ export class CanvasVisualRenderer {
     const yPositions = new Float32Array(count);
     const ctx = this.ctx;
     let drawn = 0;
-    const hasHighlights = model.highlights?.some(Number.isFinite) ?? false;
+    const hasHighlights = options.hasHighlights;
 
     if (map) {
       this.drawWorldGrid(options, plotWidth, plotHeight);
@@ -918,47 +1018,88 @@ export class CanvasVisualRenderer {
     options: CanvasVisualOptions,
   ): { layout: CanvasVisualLayout; drawn: number } {
     const ctx = this.ctx;
-    const visibleRows = Math.max(1, Math.floor((this.height - this.topInset - this.plotBottom) / this.rowHeight));
-    this.tableOffset = Math.max(0, Math.min(this.tableOffset, model.rowCount - visibleRows));
-    const count = Math.max(0, Math.min(visibleRows, model.rowCount - this.tableOffset));
+    this.tableHeaderVisible = options.tableShowHeader;
+    const headerHeight = this.tableHeaderVisible ? this.rowHeight : 0;
+    const visibleRows = Math.max(
+      1,
+      Math.floor((this.height - this.topInset - this.plotBottom - headerHeight) / this.rowHeight),
+    );
+    const matrixRows = options.type === "matrix" ? this.buildMatrixRows(model, options) : null;
+    const sortedIndices = matrixRows ? null : this.getTableSortIndices(model, options);
+    const totalRows = matrixRows?.length ?? model.rowCount;
+    this.tableOffset = Math.max(0, Math.min(this.tableOffset, totalRows - visibleRows));
+    const count = Math.max(0, Math.min(visibleRows, totalRows - this.tableOffset));
     const indices = new Int32Array(count);
-    const ranking = options.type === "ranking" ? this.getRankingIndices(model.values) : null;
-    const hasHighlights = model.highlights?.some(Number.isFinite) ?? false;
-    ctx.fillStyle = options.fill;
-    ctx.globalAlpha = 0.14;
-    ctx.fillRect(this.plotLeft, this.topInset, this.width - this.plotLeft - this.plotRight, this.rowHeight);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = options.foreground;
-    ctx.textAlign = "left";
-    ctx.font = `600 ${options.fontSize}px ${options.fontFamily}`;
-    ctx.fillText(options.type === "matrix" ? "Categoria / Subcategoria" : "Categoria", this.plotLeft + 8, this.topInset + this.rowHeight / 2);
-    ctx.textAlign = "right";
-    ctx.fillText(model.measureName || "Valor", this.width - this.plotRight - 8, this.topInset + this.rowHeight / 2);
+    const matrixRowKinds = matrixRows ? new Uint8Array(count) : undefined;
+    const matrixGroupKeys = matrixRows ? new Array<string>(count) : undefined;
+    const hasHighlights = options.hasHighlights;
+    const plotWidth = Math.max(1, this.width - this.plotLeft - this.plotRight);
+    const categoryWidth = plotWidth * Math.max(30, Math.min(80, options.tableCategoryWidth)) / 100;
+    const headerTop = this.topInset;
+    const rowsTop = this.topInset + headerHeight;
+    if (this.tableHeaderVisible) {
+      ctx.fillStyle = options.fill;
+      ctx.globalAlpha = 0.14;
+      ctx.fillRect(this.plotLeft, headerTop, plotWidth, this.rowHeight);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = options.foreground;
+      ctx.font = `600 ${options.fontSize}px ${options.fontFamily}`;
+      ctx.textAlign = "left";
+      ctx.fillText(
+        options.type === "matrix" ? "Categoria / Subcategoria" : "Categoria",
+        this.plotLeft + 8,
+        headerTop + this.rowHeight / 2,
+        Math.max(1, categoryWidth - 16),
+      );
+      ctx.textAlign = "right";
+      ctx.fillText(
+        options.type === "ranking" && options.tableShowRank ? "Posição / Valor" : model.measureName || "Valor",
+        this.width - this.plotRight - 8,
+        headerTop + this.rowHeight / 2,
+      );
+    }
     ctx.font = `${options.fontSize}px ${options.fontFamily}`;
 
     for (let row = 0; row < count; row++) {
       const position = this.tableOffset + row;
-      const index = ranking ? ranking[position] : position;
+      const matrixRow = matrixRows?.[position];
+      const index = matrixRow?.index ?? sortedIndices?.[position] ?? position;
       indices[row] = index;
-      const y = this.topInset + (row + 1) * this.rowHeight;
+      if (matrixRowKinds && matrixGroupKeys && matrixRow) {
+        matrixRowKinds[row] = matrixRow.isGroup ? 1 : 0;
+        matrixGroupKeys[row] = matrixRow.groupKey;
+      }
+      const y = rowsTop + row * this.rowHeight;
       if (options.selected.has(index) || (options.rowAlternation && row % 2 === 1)) {
         ctx.globalAlpha = options.selected.has(index) ? 0.16 : 0.04;
         ctx.fillStyle = options.foreground;
-        ctx.fillRect(this.plotLeft, y, this.width - this.plotLeft - this.plotRight, this.rowHeight);
+        ctx.fillRect(this.plotLeft, y, plotWidth, this.rowHeight);
         ctx.globalAlpha = 1;
       }
-      const category = String(model.category?.values[index] ?? "");
-      const subcategory =
-        options.type === "matrix" && model.subcategory
+      const category = matrixRow?.category ?? String(model.category?.values[index] ?? "");
+      const subcategory = matrixRow?.subcategory ??
+        (options.type === "matrix" && model.subcategory
           ? String(model.subcategory.values[index] ?? "")
-          : "";
+          : "");
       ctx.globalAlpha = hasHighlights && !Number.isFinite(model.highlights?.[index]) ? 0.3 : 1;
       ctx.fillStyle = options.foreground;
       ctx.textAlign = "left";
-      const label = subcategory ? `  ${category}  ›  ${subcategory}` : category;
-      ctx.fillText(label.slice(0, 48), this.plotLeft + 8, y + this.rowHeight / 2);
+      const rankPrefix = options.type === "ranking" && options.tableShowRank
+        ? `${position + 1}. `
+        : "";
+      const label = matrixRow
+        ? matrixRow.isGroup
+          ? `${this.matrixCollapsed.has(matrixRow.groupKey) ? "▸" : "▾"}  ${category}`
+          : `    ${subcategory}`
+        : `${rankPrefix}${subcategory ? `${category}  ›  ${subcategory}` : category}`;
+      ctx.fillText(
+        label.slice(0, 64),
+        this.plotLeft + 8,
+        y + this.rowHeight / 2,
+        Math.max(1, categoryWidth - 16),
+      );
       ctx.textAlign = "right";
-      const value = model.values[index];
+      const value = matrixRow?.value ?? model.values[index];
       ctx.fillText(Number.isFinite(value) ? options.formatValue(value) : "—", this.width - this.plotRight - 8, y + this.rowHeight / 2);
       ctx.globalAlpha = 1;
       if (options.tableGrid) {
@@ -971,23 +1112,23 @@ export class CanvasVisualRenderer {
         ctx.globalAlpha = 1;
       }
     }
-    if (options.showInfo && model.rowCount > visibleRows) {
+    if (options.showInfo && totalRows > visibleRows) {
       ctx.textAlign = "right";
       ctx.globalAlpha = 0.7;
       ctx.fillStyle = options.foreground;
       ctx.fillText(
-        `${this.tableOffset + 1}–${this.tableOffset + count} de ${model.rowCount} • role para navegar`,
+        `${this.tableOffset + 1}–${this.tableOffset + count} de ${totalRows} • role para navegar`,
         this.width - this.plotRight,
         this.height - 10,
       );
       ctx.globalAlpha = 1;
     }
-    if (model.rowCount > visibleRows) {
+    if (totalRows > visibleRows) {
       const trackX = this.width - this.plotRight - 3;
-      const trackY = this.topInset + this.rowHeight;
+      const trackY = rowsTop;
       const trackHeight = count * this.rowHeight;
-      const thumbHeight = Math.max(18, trackHeight * (visibleRows / model.rowCount));
-      const scrollRange = Math.max(1, model.rowCount - visibleRows);
+      const thumbHeight = Math.max(18, trackHeight * (visibleRows / totalRows));
+      const scrollRange = Math.max(1, totalRows - visibleRows);
       const thumbY = trackY + (this.tableOffset / scrollRange) * Math.max(0, trackHeight - thumbHeight);
       ctx.globalAlpha = 0.24;
       ctx.fillStyle = options.foreground;
@@ -1001,17 +1142,150 @@ export class CanvasVisualRenderer {
         ...this.emptyLayout(),
         mode: "row",
         left: this.plotLeft,
-        top: this.topInset + this.rowHeight,
-        plotW: this.width - this.plotLeft - this.plotRight,
+        top: rowsTop,
+        plotW: plotWidth,
         plotH: count * this.rowHeight,
         count,
         slot: this.rowHeight,
         index: indices,
-        total: model.rowCount,
-        reduced: count < model.rowCount,
+        total: totalRows,
+        reduced: count < totalRows,
+        matrixRowKinds,
+        matrixGroupKeys,
       },
       drawn: count,
     };
+  }
+
+  private getTableSortIndices(model: Model, options: CanvasVisualOptions): Int32Array {
+    const sortBy = options.tableSortBy === "auto"
+      ? options.type === "ranking" ? "value" : "category"
+      : options.tableSortBy;
+    const descending = options.tableSortOrder === "descending" ||
+      (options.tableSortOrder === "auto" && options.type === "ranking");
+    const sortKey = `${sortBy}:${descending}`;
+    if (
+      this.tableSortIndices &&
+      this.tableSortSource === model.values &&
+      this.tableSortCategory === model.category &&
+      this.tableSortKey === sortKey
+    ) {
+      return this.tableSortIndices;
+    }
+    const indices = Array.from({ length: model.rowCount }, (_, index) => index);
+    const direction = descending ? -1 : 1;
+    indices.sort((leftIndex, rightIndex) => {
+      if (sortBy === "value") {
+        const leftValue = model.values[leftIndex];
+        const rightValue = model.values[rightIndex];
+        const leftFinite = Number.isFinite(leftValue);
+        const rightFinite = Number.isFinite(rightValue);
+        if (leftFinite !== rightFinite) return leftFinite ? -1 : 1;
+        if (leftFinite && leftValue !== rightValue) {
+          return (leftValue < rightValue ? -1 : 1) * direction;
+        }
+      } else {
+        const comparison = String(model.category?.values[leftIndex] ?? "").localeCompare(
+          String(model.category?.values[rightIndex] ?? ""),
+        );
+        if (comparison !== 0) return comparison * direction;
+      }
+      return leftIndex - rightIndex;
+    });
+    this.tableSortSource = model.values;
+    this.tableSortCategory = model.category;
+    this.tableSortKey = sortKey;
+    this.tableSortIndices = Int32Array.from(indices);
+    return this.tableSortIndices;
+  }
+
+  private buildMatrixRows(model: Model, options: CanvasVisualOptions): MatrixTableRow[] {
+    if (!model.category || !model.subcategory) {
+      this.matrixGroupKeys.clear();
+      return this.getTableSortIndices(model, options).map((index) => ({
+        index,
+        category: String(model.category?.values[index] ?? ""),
+        subcategory: "",
+        value: model.values[index],
+        groupKey: "",
+        isGroup: false,
+      }));
+    }
+    const groups = new Map<string, {
+      key: string;
+      category: string;
+      indices: number[];
+      value: number;
+    }>();
+    for (let index = 0; index < model.rowCount; index++) {
+      const rawCategory = model.category.values[index];
+      const category = String(rawCategory ?? "");
+      const key = `${typeof rawCategory}:${category}`;
+      let group = groups.get(key);
+      if (!group) {
+        group = { key, category, indices: [], value: 0 };
+        groups.set(key, group);
+      }
+      group.indices.push(index);
+      if (Number.isFinite(model.values[index])) group.value += model.values[index];
+    }
+    const currentKeys = new Set(Array.from(groups.keys()));
+    this.matrixGroupKeys = currentKeys;
+    if (!this.matrixExpanded) {
+      currentKeys.forEach((key) => this.matrixCollapsed.add(key));
+    }
+    this.matrixCollapsed.forEach((key) => {
+      if (!currentKeys.has(key)) this.matrixCollapsed.delete(key);
+    });
+    const sortBy = options.tableSortBy === "auto"
+      ? options.type === "ranking" ? "value" : "category"
+      : options.tableSortBy;
+    const descending = options.tableSortOrder === "descending" ||
+      (options.tableSortOrder === "auto" && options.type === "ranking");
+    const direction = descending ? -1 : 1;
+    const compare = (left: number, right: number): number => {
+      if (sortBy === "value") {
+        const leftValue = Number.isFinite(model.values[left]) ? model.values[left] : -Infinity;
+        const rightValue = Number.isFinite(model.values[right]) ? model.values[right] : -Infinity;
+        if (leftValue === rightValue) return left - right;
+        return (leftValue < rightValue ? -1 : 1) * direction;
+      }
+      const comparison = String(model.subcategory?.values[left] ?? "").localeCompare(
+        String(model.subcategory?.values[right] ?? ""),
+      );
+      return comparison === 0 ? left - right : comparison * direction;
+    };
+    const sortedGroups = Array.from(groups.values()).sort((left, right) => {
+      if (sortBy === "value") {
+        if (left.value === right.value) return left.category.localeCompare(right.category);
+        return (left.value < right.value ? -1 : 1) * direction;
+      }
+      return left.category.localeCompare(right.category) * direction;
+    });
+    const rows: MatrixTableRow[] = [];
+    for (const group of sortedGroups) {
+      rows.push({
+        index: group.indices[0],
+        category: group.category,
+        subcategory: "",
+        value: group.value,
+        groupKey: group.key,
+        isGroup: true,
+      });
+      if (this.matrixCollapsed.has(group.key)) continue;
+      group.indices.sort(compare);
+      for (const index of group.indices) {
+        rows.push({
+          index,
+          category: group.category,
+          subcategory: String(model.subcategory.values[index] ?? ""),
+          value: model.values[index],
+          groupKey: group.key,
+          isGroup: false,
+        });
+      }
+    }
+    return rows;
   }
 
   private drawHistogram(
@@ -1396,7 +1670,7 @@ export class CanvasVisualRenderer {
     for (let i = 0; i < count; i++) {
       const index = sorted[i];
       const value = Number.isFinite(model.values[index]) ? Math.max(0, model.values[index]) : 0;
-      const width = Math.max(1, (value / total) * plotWidth);
+      const width = Math.max(0, (value / total) * plotWidth);
       indices[i] = index;
       xPositions[i] = x + width / 2 - this.plotLeft;
       yPositions[i] = this.topInset + plotHeight / 2;
@@ -1692,8 +1966,16 @@ export class CanvasVisualRenderer {
       for (let tick = 0; tick <= 4; tick++) {
         const value = min + ((max - min) * tick) / 4;
         const text = options.formatValue(value);
-        if (horizontal) ctx.fillText(text, this.plotLeft + (plotWidth * tick) / 4, this.height - 10);
-        else ctx.fillText(text, this.plotLeft - 8, this.topInset + plotHeight - (plotHeight * tick) / 4);
+        if (horizontal) {
+          ctx.fillText(text, this.plotLeft + (plotWidth * tick) / 4, this.height - 10, Math.max(1, plotWidth / 4));
+        } else {
+          ctx.fillText(
+            text,
+            Math.max(1, this.plotLeft - 8),
+            this.topInset + plotHeight - (plotHeight * tick) / 4,
+            Math.max(1, this.plotLeft - 10),
+          );
+        }
       }
     }
     ctx.globalAlpha = 1;
@@ -1802,13 +2084,14 @@ export class CanvasVisualRenderer {
     highlightedValue?: number,
   ): void {
     const ctx = this.ctx;
-    const selected = options.selected.size === 0 || options.selected.has(index);
+    const isHighlighted = hasHighlights && Number.isFinite(highlightedValue);
+    const isSelected = options.selected.has(index) || isHighlighted;
     ctx.globalAlpha = hasHighlights
-      ? Number.isFinite(highlightedValue) ? 0.9 : 0.12
-      : selected ? 0.78 : 0.16;
-    ctx.fillStyle = options.fill;
+      ? isHighlighted ? 0.12 + 0.83 * options.selectionProgress : 0.12
+      : options.selected.size > 0 ? isSelected ? options.selectionProgress : 0.16 : 0.78;
+    ctx.fillStyle = isSelected ? options.gradientEnd : options.fill;
     ctx.beginPath();
-    ctx.arc(x, y, options.type === "map" ? 4 : 3.2, 0, Math.PI * 2);
+    ctx.arc(x, y, isSelected ? 5 : options.type === "map" ? 4 : 3.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
   }
@@ -1853,7 +2136,7 @@ export class CanvasVisualRenderer {
   }
 
   private progress(options: CanvasVisualOptions): number {
-    return options.animation ? Math.max(0.08, Math.min(1, options.progress)) : 1;
+    return options.animation ? Math.max(0, Math.min(1, options.progress)) : 1;
   }
 
   private valueX(value: number, min: number, max: number, plotWidth: number): number {
