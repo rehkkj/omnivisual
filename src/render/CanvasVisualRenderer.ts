@@ -1202,7 +1202,7 @@ export class CanvasVisualRenderer {
   private buildMatrixRows(model: Model, options: CanvasVisualOptions): MatrixTableRow[] {
     if (!model.category || !model.subcategory) {
       this.matrixGroupKeys.clear();
-      return this.getTableSortIndices(model, options).map((index) => ({
+      return Array.from(this.getTableSortIndices(model, options), (index) => ({
         index,
         category: String(model.category?.values[index] ?? ""),
         subcategory: "",
