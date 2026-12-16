@@ -423,11 +423,13 @@ class TableCard extends formattingSettings.SimpleCard {
     name: "categoryHeader",
     displayName: "Texto do cabeçalho de categoria",
     value: "Categoria",
+    placeholder: "Categoria",
   });
   valueHeader = new formattingSettings.TextInput({
     name: "valueHeader",
     displayName: "Texto do cabeçalho de valor",
     value: "Valor",
+    placeholder: "Valor",
   });
   headerBackground = new formattingSettings.ColorPicker({
     name: "headerBackground",
