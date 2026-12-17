@@ -22,6 +22,27 @@ function readJson(file) {
 
 const guids = new Set();
 const errors = [];
+const individualDir = path.join(visualsDir, "individual");
+
+for (const kind of fs.existsSync(individualDir)
+  ? fs.readdirSync(individualDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+  : []) {
+  const dir = path.join(individualDir, kind);
+  for (const file of ["package.json", "pbiviz.json", "capabilities.json", "tsconfig.json", "src/visual.ts", "src/settings.ts", "assets/icon.svg", "style/visual.less"]) {
+    if (!fs.existsSync(path.join(dir, file))) errors.push(`individual/${kind}: missing ${file}`);
+  }
+  if (!fs.existsSync(path.join(dir, "pbiviz.json"))) continue;
+  const manifest = readJson(path.join(dir, "pbiviz.json"));
+  const capabilities = readJson(path.join(dir, "capabilities.json"));
+  const guid = manifest.visual?.guid;
+  if (!guid) errors.push(`individual/${kind}: missing GUID`);
+  if (guids.has(guid)) errors.push(`individual/${kind}: duplicated GUID ${guid}`);
+  guids.add(guid);
+  if (!Array.isArray(capabilities.dataRoles) || capabilities.dataRoles.length === 0) errors.push(`individual/${kind}: dataRoles is empty`);
+  if (!Array.isArray(capabilities.dataViewMappings) || capabilities.dataViewMappings.length === 0) errors.push(`individual/${kind}: dataViewMappings is empty`);
+  if (!capabilities.supportsHighlight) errors.push(`individual/${kind}: supportsHighlight must be enabled`);
+  if (!capabilities.supportsKeyboardFocus) errors.push(`individual/${kind}: supportsKeyboardFocus must be enabled`);
+}
 
 for (const family of required) {
   const dir = path.join(visualsDir, family);
@@ -58,4 +79,7 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Validated ${required.length} family packages and ${guids.size} unique family GUIDs.`);
+const individualCount = fs.existsSync(individualDir)
+  ? fs.readdirSync(individualDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).length
+  : 0;
+console.log(`Validated ${required.length} family packages, ${individualCount} individual packages, and ${guids.size} unique package GUIDs.`);

@@ -138,3 +138,11 @@ O pacote será gerado em `dist/`.
 - `docs/traceability.md`: rastreabilidade dos recursos originais.
 - `docs/acceptance.md`: matriz individual de pacotes e validação.
 - `docs/power-bi-validation.md`: roteiro de validação no Power BI Desktop.
+- `visuals/individual/`: 21 pacotes independentes, um diretório por tipo de visual.
+- `scripts/generate_individual_visuals.py`: geração reproduzível dos pacotes individuais.
+- `scripts/validate-packages.mjs`: validação de manifests, capacidades, GUIDs e arquivos essenciais.
+
+## 21 tipos independentes
+
+Cada tipo tem GUID, ícone SVG, capabilities, mapeamento de dados, settings e renderizador próprios em `visuals/individual/<tipo>`.
+O resultado deve ser confirmado pelo GitHub Actions: a validação local não substitui `tsc`, `pbiviz package` ou execução no Power BI.

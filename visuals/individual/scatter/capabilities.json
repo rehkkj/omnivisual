@@ -1,0 +1,161 @@
+{
+  "privileges": [],
+  "dataRoles": [
+    {
+      "name": "x",
+      "displayName": "Eixo X",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "y",
+      "displayName": "Eixo Y",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "category",
+      "displayName": "Categoria / grupo",
+      "kind": "Grouping"
+    },
+    {
+      "name": "size",
+      "displayName": "Tamanho da bolha",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "displayName": "Tooltips",
+      "kind": "Measure"
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "categorical": {
+        "categories": {
+          "for": {
+            "in": "category"
+          }
+        },
+        "values": {
+          "select": [
+            {
+              "for": {
+                "in": "x"
+              }
+            },
+            {
+              "for": {
+                "in": "y"
+              }
+            },
+            {
+              "for": {
+                "in": "size"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "supportsHighlight": true,
+  "supportsKeyboardFocus": true,
+  "supportsMultiVisualSelection": true,
+  "supportsLandingPage": true,
+  "supportsEmptyDataView": true,
+  "objects": {
+    "chart": {
+      "displayName": "Dispersao",
+      "properties": {
+        "title": {
+          "displayName": "Titulo",
+          "type": {
+            "text": true
+          }
+        },
+        "showLabels": {
+          "displayName": "Rotulos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showLegend": {
+          "displayName": "Legenda",
+          "type": {
+            "bool": true
+          }
+        },
+        "foreground": {
+          "displayName": "Cor principal",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "background": {
+          "displayName": "Fundo",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "animate": {
+          "displayName": "Animar entrada",
+          "type": {
+            "bool": true
+          }
+        },
+        "duration": {
+          "displayName": "Duracao",
+          "type": {
+            "numeric": true
+          }
+        },
+        "bubbleSize": {
+          "displayName": "Tamanho das bolhas",
+          "type": {
+            "numeric": true
+          }
+        },
+        "quadrants": {
+          "displayName": "Quadrantes",
+          "type": {
+            "bool": true
+          }
+        },
+        "xAxisTitle": {
+          "displayName": "Titulo do eixo X",
+          "type": {
+            "text": true
+          }
+        },
+        "yAxisTitle": {
+          "displayName": "Titulo do eixo Y",
+          "type": {
+            "text": true
+          }
+        }
+      }
+    }
+  }
+}

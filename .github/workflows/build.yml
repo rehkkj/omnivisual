@@ -74,3 +74,53 @@ jobs:
           path: visuals/${{ matrix.family }}/dist/*.pbiviz
           if-no-files-found: error
           retention-days: 30
+
+  individuals:
+    needs: legacy
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kind:
+          - column
+          - bar
+          - line
+          - area
+          - scatter
+          - kpi
+          - table
+          - matrix
+          - funnel
+          - waterfall
+          - pareto
+          - pie
+          - donut
+          - histogram
+          - treemap
+          - gauge
+          - bullet
+          - map-points
+          - heatmap
+          - ranking
+          - radar
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install root dependencies
+        run: npm install
+      - name: Validate package metadata
+        run: npm run validate:packages
+      - name: Package individual visual
+        working-directory: visuals/individual/${{ matrix.kind }}
+        run: npm install && npm test && npm run package
+      - name: Upload individual package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.kind }}-pbiviz
+          path: visuals/individual/${{ matrix.kind }}/dist/*.pbiviz
+          if-no-files-found: error
+          retention-days: 30

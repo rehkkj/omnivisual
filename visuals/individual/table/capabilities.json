@@ -1,0 +1,130 @@
+{
+  "privileges": [],
+  "dataRoles": [
+    {
+      "name": "rows",
+      "displayName": "Linhas",
+      "kind": "Grouping"
+    },
+    {
+      "name": "columns",
+      "displayName": "Colunas",
+      "kind": "Grouping"
+    },
+    {
+      "name": "value",
+      "displayName": "Valores",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "displayName": "Tooltips",
+      "kind": "Measure"
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "table": {
+        "rows": {
+          "select": [
+            {
+              "for": {
+                "in": "rows"
+              }
+            },
+            {
+              "for": {
+                "in": "columns"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "supportsHighlight": true,
+  "supportsKeyboardFocus": true,
+  "supportsMultiVisualSelection": true,
+  "supportsLandingPage": true,
+  "supportsEmptyDataView": true,
+  "objects": {
+    "chart": {
+      "displayName": "Tabela",
+      "properties": {
+        "title": {
+          "displayName": "Titulo",
+          "type": {
+            "text": true
+          }
+        },
+        "showLabels": {
+          "displayName": "Rotulos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showLegend": {
+          "displayName": "Legenda",
+          "type": {
+            "bool": true
+          }
+        },
+        "foreground": {
+          "displayName": "Cor principal",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "background": {
+          "displayName": "Fundo",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "animate": {
+          "displayName": "Animar entrada",
+          "type": {
+            "bool": true
+          }
+        },
+        "duration": {
+          "displayName": "Duracao",
+          "type": {
+            "numeric": true
+          }
+        },
+        "rowHeight": {
+          "displayName": "Altura das linhas",
+          "type": {
+            "numeric": true
+          }
+        },
+        "totals": {
+          "displayName": "Mostrar totais",
+          "type": {
+            "bool": true
+          }
+        },
+        "textSearch": {
+          "displayName": "Pesquisa local",
+          "type": {
+            "bool": true
+          }
+        }
+      }
+    }
+  }
+}

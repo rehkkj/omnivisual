@@ -1,0 +1,147 @@
+{
+  "privileges": [],
+  "dataRoles": [
+    {
+      "name": "category",
+      "displayName": "Categoria",
+      "kind": "Grouping"
+    },
+    {
+      "name": "series",
+      "displayName": "Serie",
+      "kind": "Grouping"
+    },
+    {
+      "name": "value",
+      "displayName": "Valor",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "target",
+      "displayName": "Meta / referencia",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "displayName": "Tooltips",
+      "kind": "Measure"
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "categorical": {
+        "categories": {
+          "for": {
+            "in": "category"
+          }
+        },
+        "values": {
+          "group": {
+            "by": "series",
+            "select": [
+              {
+                "for": {
+                  "in": "value"
+                }
+              },
+              {
+                "for": {
+                  "in": "target"
+                }
+              },
+              {
+                "for": {
+                  "in": "tooltip"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "supportsHighlight": true,
+  "supportsKeyboardFocus": true,
+  "supportsMultiVisualSelection": true,
+  "supportsLandingPage": true,
+  "supportsEmptyDataView": true,
+  "objects": {
+    "chart": {
+      "displayName": "Pizza",
+      "properties": {
+        "title": {
+          "displayName": "Titulo",
+          "type": {
+            "text": true
+          }
+        },
+        "showLabels": {
+          "displayName": "Rotulos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showLegend": {
+          "displayName": "Legenda",
+          "type": {
+            "bool": true
+          }
+        },
+        "foreground": {
+          "displayName": "Cor principal",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "background": {
+          "displayName": "Fundo",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "animate": {
+          "displayName": "Animar entrada",
+          "type": {
+            "bool": true
+          }
+        },
+        "duration": {
+          "displayName": "Duracao",
+          "type": {
+            "numeric": true
+          }
+        },
+        "holeSize": {
+          "displayName": "Tamanho do furo",
+          "type": {
+            "numeric": true
+          }
+        },
+        "explode": {
+          "displayName": "Separacao das fatias",
+          "type": {
+            "numeric": true
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "privileges": [],
+  "dataRoles": [
+    {
+      "name": "value",
+      "displayName": "Variavel numerica",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "displayName": "Tooltips",
+      "kind": "Measure"
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "categorical": {
+        "values": {
+          "select": [
+            {
+              "for": {
+                "in": "value"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "supportsHighlight": true,
+  "supportsKeyboardFocus": true,
+  "supportsMultiVisualSelection": true,
+  "supportsLandingPage": true,
+  "supportsEmptyDataView": true,
+  "objects": {
+    "chart": {
+      "displayName": "Histograma",
+      "properties": {
+        "title": {
+          "displayName": "Titulo",
+          "type": {
+            "text": true
+          }
+        },
+        "showLabels": {
+          "displayName": "Rotulos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showLegend": {
+          "displayName": "Legenda",
+          "type": {
+            "bool": true
+          }
+        },
+        "foreground": {
+          "displayName": "Cor principal",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "background": {
+          "displayName": "Fundo",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "animate": {
+          "displayName": "Animar entrada",
+          "type": {
+            "bool": true
+          }
+        },
+        "duration": {
+          "displayName": "Duracao",
+          "type": {
+            "numeric": true
+          }
+        },
+        "binCount": {
+          "displayName": "Quantidade de intervalos",
+          "type": {
+            "numeric": true
+          }
+        },
+        "relativeFrequency": {
+          "displayName": "Frequencia relativa",
+          "type": {
+            "bool": true
+          }
+        }
+      }
+    }
+  }
+}

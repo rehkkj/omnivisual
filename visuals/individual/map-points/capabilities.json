@@ -1,0 +1,155 @@
+{
+  "privileges": [],
+  "dataRoles": [
+    {
+      "name": "latitude",
+      "displayName": "Latitude",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "longitude",
+      "displayName": "Longitude",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "displayName": "Valor / peso",
+      "kind": "Measure",
+      "requiredTypes": [
+        {
+          "numeric": true
+        }
+      ]
+    },
+    {
+      "name": "category",
+      "displayName": "Categoria",
+      "kind": "Grouping"
+    },
+    {
+      "name": "tooltip",
+      "displayName": "Tooltips",
+      "kind": "Measure"
+    }
+  ],
+  "dataViewMappings": [
+    {
+      "categorical": {
+        "categories": {
+          "for": {
+            "in": "category"
+          }
+        },
+        "values": {
+          "select": [
+            {
+              "for": {
+                "in": "latitude"
+              }
+            },
+            {
+              "for": {
+                "in": "longitude"
+              }
+            },
+            {
+              "for": {
+                "in": "value"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "supportsHighlight": true,
+  "supportsKeyboardFocus": true,
+  "supportsMultiVisualSelection": true,
+  "supportsLandingPage": true,
+  "supportsEmptyDataView": true,
+  "objects": {
+    "chart": {
+      "displayName": "Mapa de pontos",
+      "properties": {
+        "title": {
+          "displayName": "Titulo",
+          "type": {
+            "text": true
+          }
+        },
+        "showLabels": {
+          "displayName": "Rotulos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showLegend": {
+          "displayName": "Legenda",
+          "type": {
+            "bool": true
+          }
+        },
+        "foreground": {
+          "displayName": "Cor principal",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "background": {
+          "displayName": "Fundo",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "animate": {
+          "displayName": "Animar entrada",
+          "type": {
+            "bool": true
+          }
+        },
+        "duration": {
+          "displayName": "Duracao",
+          "type": {
+            "numeric": true
+          }
+        },
+        "zoom": {
+          "displayName": "Permitir zoom",
+          "type": {
+            "bool": true
+          }
+        },
+        "pan": {
+          "displayName": "Permitir navegacao",
+          "type": {
+            "bool": true
+          }
+        },
+        "cluster": {
+          "displayName": "Agrupar pontos",
+          "type": {
+            "bool": true
+          }
+        }
+      }
+    }
+  }
+}
