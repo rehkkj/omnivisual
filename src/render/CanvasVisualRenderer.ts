@@ -575,9 +575,6 @@ export class CanvasVisualRenderer {
     model: Model | null,
     options: CanvasVisualOptions,
   ): { layout: CanvasVisualLayout; drawn: number } {
-    if (map && model.wkt && model.wktValues) {
-      return this.drawWktGeometries(model, options, plotWidth, plotHeight);
-    }
     const option = getVisualOption(options.type);
     if (!options.showFieldGuide || !options.showInfo) return this.drawPreview(options);
     const ctx = this.ctx;
@@ -1199,6 +1196,9 @@ export class CanvasVisualRenderer {
     plotHeight: number,
     map: boolean,
   ): { layout: CanvasVisualLayout; drawn: number } {
+    if (map && model.wkt && model.wktValues) {
+      return this.drawWktGeometries(model, options, plotWidth, plotHeight);
+    }
     const horizontalValues = map ? model.longitude : model.xValues;
     const verticalValues = map ? model.latitude : model.yValues;
     if (!horizontalValues || !verticalValues) return this.drawGuide(model, options);
