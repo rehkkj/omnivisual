@@ -128,6 +128,13 @@ npm run package
 
 O pacote será gerado em `dist/`.
 
+## Coordenadas e hierarquias
+
+- O mapa WKT utiliza longitude/latitude WGS84 (EPSG:4326) e uma projeção equiretangular básica para o canvas.
+- São aceitas geometrias POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON e GEOMETRYCOLLECTION.
+- Geometrias inválidas são ignoradas individualmente e informadas no visual; não interrompem a renderização.
+- Região sem geometria WKT ou latitude/longitude não recebe correspondência geográfica automática por nome neste visual.
+
 ## Compatibilidade e observações
 
 - O projeto usa Power BI Visuals API 5.11.0.

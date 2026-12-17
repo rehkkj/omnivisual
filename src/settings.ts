@@ -71,6 +71,34 @@ const tableSortOrderItems = [
   { displayName: "Crescente", value: "ascending" },
   { displayName: "Decrescente", value: "descending" },
 ];
+const legendPositionItems = [
+  { displayName: "Superior", value: "top" },
+  { displayName: "Inferior", value: "bottom" },
+  { displayName: "Esquerda", value: "left" },
+  { displayName: "Direita", value: "right" },
+];
+const markerShapeItems = [
+  { displayName: "Círculo", value: "circle" },
+  { displayName: "Quadrado", value: "square" },
+  { displayName: "Losango", value: "diamond" },
+  { displayName: "Triângulo", value: "triangle" },
+  { displayName: "Cruz", value: "cross" },
+];
+const easingItems = [
+  { displayName: "Suave", value: "easeOut" },
+  { displayName: "Linear", value: "linear" },
+  { displayName: "Entrada", value: "easeIn" },
+];
+const temporalItems = [
+  { displayName: "Nenhuma", value: "none" },
+  { displayName: "Período anterior", value: "previous" },
+  { displayName: "Dia anterior", value: "day" },
+  { displayName: "Semana anterior", value: "week" },
+  { displayName: "Mês anterior", value: "month" },
+  { displayName: "Trimestre anterior", value: "quarter" },
+  { displayName: "Ano anterior", value: "year" },
+  { displayName: "Mesmo período do ano anterior", value: "yearAgo" },
+];
 
 class GeneralCard extends formattingSettings.SimpleCard {
   name = "general";
@@ -388,6 +416,42 @@ class AxisCard extends formattingSettings.SimpleCard {
     displayName: "Itálico nos títulos dos eixos",
     value: false,
   });
+  xFontFamily = new formattingSettings.ItemDropdown({
+    name: "xFontFamily",
+    displayName: "Fonte do eixo X",
+    items: fontItems,
+    value: fontItems[0],
+  });
+  yFontFamily = new formattingSettings.ItemDropdown({
+    name: "yFontFamily",
+    displayName: "Fonte do eixo Y",
+    items: fontItems,
+    value: fontItems[0],
+  });
+  xAlignment = new formattingSettings.ItemDropdown({
+    name: "xAlignment",
+    displayName: "Alinhamento do eixo X",
+    items: titleAlignmentItems,
+    value: titleAlignmentItems[1],
+  });
+  yAlignment = new formattingSettings.ItemDropdown({
+    name: "yAlignment",
+    displayName: "Alinhamento do eixo Y",
+    items: titleAlignmentItems,
+    value: titleAlignmentItems[1],
+  });
+  xSpacing = new formattingSettings.NumUpDown({
+    name: "xSpacing",
+    displayName: "Espaçamento do eixo X (px)",
+    value: 8,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 40 } },
+  });
+  ySpacing = new formattingSettings.NumUpDown({
+    name: "ySpacing",
+    displayName: "Espaçamento do eixo Y (px)",
+    value: 8,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 40 } },
+  });
   slices = [
     this.showXAxis,
     this.showXAxisValues,
@@ -405,6 +469,12 @@ class AxisCard extends formattingSettings.SimpleCard {
     this.labelItalic,
     this.titleBold,
     this.titleItalic,
+    this.xFontFamily,
+    this.yFontFamily,
+    this.xAlignment,
+    this.yAlignment,
+    this.xSpacing,
+    this.ySpacing,
   ];
 }
 
@@ -471,6 +541,29 @@ class DataLabelsCard extends formattingSettings.SimpleCard {
     displayName: "Itálico",
     value: false,
   });
+  underline = new formattingSettings.ToggleSwitch({
+    name: "underline",
+    displayName: "Sublinhado",
+    value: false,
+  });
+  rotation = new formattingSettings.NumUpDown({
+    name: "rotation",
+    displayName: "Rotação (graus)",
+    value: 0,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: -90 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 90 } },
+  });
+  opacity = new formattingSettings.NumUpDown({
+    name: "opacity",
+    displayName: "Opacidade do texto (%)",
+    value: 100,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 10 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 100 } },
+  });
+  backgroundOpacity = new formattingSettings.NumUpDown({
+    name: "backgroundOpacity",
+    displayName: "Opacidade do fundo (%)",
+    value: 100,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 100 } },
+  });
   slices = [
     this.enabled,
     this.color,
@@ -482,7 +575,129 @@ class DataLabelsCard extends formattingSettings.SimpleCard {
     this.fontSize,
     this.bold,
     this.italic,
+    this.underline,
+    this.rotation,
+    this.opacity,
+    this.backgroundOpacity,
   ];
+}
+
+class LegendCard extends formattingSettings.SimpleCard {
+  name = "legend";
+  displayName = "Legenda";
+  position = new formattingSettings.ItemDropdown({
+    name: "position",
+    displayName: "Posição",
+    items: legendPositionItems,
+    value: legendPositionItems[3],
+  });
+  alignment = new formattingSettings.ItemDropdown({
+    name: "alignment",
+    displayName: "Alinhamento",
+    items: titleAlignmentItems,
+    value: titleAlignmentItems[1],
+  });
+  fontSize = new formattingSettings.NumUpDown({
+    name: "fontSize",
+    displayName: "Tamanho do texto (px)",
+    value: 12,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 28 } },
+  });
+  textColor = new formattingSettings.ColorPicker({
+    name: "textColor",
+    displayName: "Cor do texto",
+    value: { value: "#000000" },
+  });
+  background = new formattingSettings.ColorPicker({
+    name: "background",
+    displayName: "Fundo",
+    value: { value: "#ffffff" },
+  });
+  backgroundOpacity = new formattingSettings.NumUpDown({
+    name: "backgroundOpacity",
+    displayName: "Opacidade do fundo (%)",
+    value: 100,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 100 } },
+  });
+  itemSize = new formattingSettings.NumUpDown({
+    name: "itemSize",
+    displayName: "Tamanho dos itens (px)",
+    value: 12,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 6 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 } },
+  });
+  columns = new formattingSettings.NumUpDown({
+    name: "columns",
+    displayName: "Quantidade de colunas",
+    value: 1,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 1 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 8 } },
+  });
+  slices = [this.position, this.alignment, this.fontSize, this.textColor, this.background, this.backgroundOpacity, this.itemSize, this.columns];
+}
+
+class TooltipCard extends formattingSettings.SimpleCard {
+  name = "tooltips";
+  displayName = "Dicas de ferramenta";
+  title = new formattingSettings.TextInput({
+    name: "title",
+    displayName: "Título personalizado",
+    value: "",
+    placeholder: "Título opcional",
+  });
+  textColor = new formattingSettings.ColorPicker({
+    name: "textColor",
+    displayName: "Cor do texto",
+    value: { value: "#000000" },
+  });
+  background = new formattingSettings.ColorPicker({
+    name: "background",
+    displayName: "Fundo",
+    value: { value: "#ffffff" },
+  });
+  fontSize = new formattingSettings.NumUpDown({
+    name: "fontSize",
+    displayName: "Tamanho do texto (px)",
+    value: 12,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 } },
+  });
+  decimalPlaces = new formattingSettings.NumUpDown({
+    name: "decimalPlaces",
+    displayName: "Casas decimais",
+    value: 2,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 10 } },
+  });
+  slices = [this.title, this.textColor, this.background, this.fontSize, this.decimalPlaces];
+}
+
+class TemporalCard extends formattingSettings.SimpleCard {
+  name = "temporal";
+  displayName = "Comparações temporais";
+  comparison = new formattingSettings.ItemDropdown({
+    name: "comparison",
+    displayName: "Comparar com",
+    items: temporalItems,
+    value: temporalItems[0],
+  });
+  showArrow = new formattingSettings.ToggleSwitch({
+    name: "showArrow",
+    displayName: "Exibir indicador de tendência",
+    value: true,
+  });
+  showPercent = new formattingSettings.ToggleSwitch({
+    name: "showPercent",
+    displayName: "Exibir variação percentual",
+    value: true,
+  });
+  positiveColor = new formattingSettings.ColorPicker({
+    name: "positiveColor",
+    displayName: "Cor positiva",
+    value: { value: "#107c10" },
+  });
+  negativeColor = new formattingSettings.ColorPicker({
+    name: "negativeColor",
+    displayName: "Cor negativa",
+    value: { value: "#d13438" },
+  });
+  slices = [this.comparison, this.showArrow, this.showPercent, this.positiveColor, this.negativeColor];
 }
 
 const pieLabelModeItems = [
@@ -543,6 +758,46 @@ class PieCard extends formattingSettings.SimpleCard {
   ];
 }
 
+class LineCard extends formattingSettings.SimpleCard {
+  name = "lines";
+  displayName = "Linhas e marcadores";
+  markerShape = new formattingSettings.ItemDropdown({
+    name: "markerShape",
+    displayName: "Formato do marcador",
+    items: markerShapeItems,
+    value: markerShapeItems[0],
+  });
+  markerBorderWidth = new formattingSettings.NumUpDown({
+    name: "markerBorderWidth",
+    displayName: "Espessura da borda do marcador",
+    value: 1,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 8 } },
+  });
+  markerOpacity = new formattingSettings.NumUpDown({
+    name: "markerOpacity",
+    displayName: "Opacidade do marcador (%)",
+    value: 100,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 10 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 100 } },
+  });
+  lineOpacity = new formattingSettings.NumUpDown({
+    name: "lineOpacity",
+    displayName: "Opacidade da linha (%)",
+    value: 100,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 10 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 100 } },
+  });
+  interpolation = new formattingSettings.ItemDropdown({
+    name: "interpolation",
+    displayName: "Interpolação",
+    items: [
+      { displayName: "Linear", value: "linear" },
+      { displayName: "Suave", value: "smooth" },
+      { displayName: "Degrau", value: "step" },
+    ],
+    value: { displayName: "Linear", value: "linear" },
+  });
+  slices = [this.markerShape, this.markerBorderWidth, this.markerOpacity, this.lineOpacity, this.interpolation];
+}
+
 class LayoutCard extends formattingSettings.SimpleCard {
   name = "layout";
   displayName = "Layout das barras";
@@ -569,7 +824,38 @@ class LayoutCard extends formattingSettings.SimpleCard {
     displayName: "Rolagem horizontal (colunas)",
     value: false,
   });
-  slices = [this.barWidth, this.barSpacing, this.horizontalScroll];
+  categorySpacing = new formattingSettings.NumUpDown({
+    name: "categorySpacing",
+    displayName: "Espaçamento entre categorias (px)",
+    value: 12,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 64 } },
+  });
+  seriesSpacing = new formattingSettings.NumUpDown({
+    name: "seriesSpacing",
+    displayName: "Espaçamento entre séries (px)",
+    value: 4,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 32 } },
+  });
+  orientation = new formattingSettings.ItemDropdown({
+    name: "orientation",
+    displayName: "Orientação",
+    items: [
+      { displayName: "Vertical", value: "vertical" },
+      { displayName: "Horizontal", value: "horizontal" },
+    ],
+    value: { displayName: "Vertical", value: "vertical" },
+  });
+  grouping = new formattingSettings.ItemDropdown({
+    name: "grouping",
+    displayName: "Agrupamento",
+    items: [
+      { displayName: "Agrupado", value: "clustered" },
+      { displayName: "Empilhado", value: "stacked" },
+      { displayName: "Empilhado em 100%", value: "100" },
+    ],
+    value: { displayName: "Agrupado", value: "clustered" },
+  });
+  slices = [this.barWidth, this.barSpacing, this.categorySpacing, this.seriesSpacing, this.orientation, this.grouping, this.horizontalScroll];
 }
 
 class AnimationCard extends formattingSettings.SimpleCard {
@@ -594,7 +880,19 @@ class AnimationCard extends formattingSettings.SimpleCard {
       maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 10000 },
     },
   });
-  slices = [this.enabled, this.loop, this.duration];
+  easing = new formattingSettings.ItemDropdown({
+    name: "easing",
+    displayName: "Curva de movimento",
+    items: easingItems,
+    value: easingItems[0],
+  });
+  stagger = new formattingSettings.NumUpDown({
+    name: "stagger",
+    displayName: "Intervalo entre séries (ms)",
+    value: 80,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 1000 } },
+  });
+  slices = [this.enabled, this.loop, this.duration, this.easing, this.stagger];
 }
 
 class TableCard extends formattingSettings.SimpleCard {
@@ -744,6 +1042,35 @@ class TableCard extends formattingSettings.SimpleCard {
     displayName: "Mostrar posição no ranking",
     value: true,
   });
+  showGrandTotals = new formattingSettings.ToggleSwitch({
+    name: "showGrandTotals",
+    displayName: "Mostrar totais gerais",
+    value: true,
+  });
+  grandTotalText = new formattingSettings.TextInput({
+    name: "grandTotalText",
+    displayName: "Texto do total geral",
+    value: "Total",
+    placeholder: "Total",
+  });
+  subtotalText = new formattingSettings.TextInput({
+    name: "subtotalText",
+    displayName: "Texto dos subtotais",
+    value: "Subtotal",
+    placeholder: "Subtotal",
+  });
+  hierarchyIndent = new formattingSettings.NumUpDown({
+    name: "hierarchyIndent",
+    displayName: "Recuo da hierarquia (px)",
+    value: 16,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 48 } },
+  });
+  totalFontSize = new formattingSettings.NumUpDown({
+    name: "totalFontSize",
+    displayName: "Tamanho dos totais (px)",
+    value: 14,
+    options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 8 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 } },
+  });
   slices = [
     this.rowHeight,
     this.categoryWidth,
@@ -769,6 +1096,11 @@ class TableCard extends formattingSettings.SimpleCard {
     this.categoryFontSize,
     this.subcategoryFontSize,
     this.showRank,
+    this.showGrandTotals,
+    this.grandTotalText,
+    this.subtotalText,
+    this.hierarchyIndent,
+    this.totalFontSize,
   ];
 }
 
@@ -888,7 +1220,11 @@ export class VisualSettings extends formattingSettings.Model {
   display = new DisplayCard();
   axes = new AxisCard();
   dataLabels = new DataLabelsCard();
+  legend = new LegendCard();
+  tooltips = new TooltipCard();
+  temporal = new TemporalCard();
   pie = new PieCard();
+  lines = new LineCard();
   layout = new LayoutCard();
   animation = new AnimationCard();
   table = new TableCard();
@@ -898,7 +1234,11 @@ export class VisualSettings extends formattingSettings.Model {
     this.display,
     this.axes,
     this.dataLabels,
+    this.legend,
+    this.tooltips,
+    this.temporal,
     this.pie,
+    this.lines,
     this.layout,
     this.animation,
     this.table,

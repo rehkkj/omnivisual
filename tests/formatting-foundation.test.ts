@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseWkt } from "../src/data/wkt";
+import { compareTemporal } from "../src/data/temporal";
 
 describe("base de formatação e geometrias", () => {
   it("declara controles independentes dos eixos X e Y", () => {
@@ -39,5 +40,16 @@ describe("base de formatação e geometrias", () => {
   it("rejeita coordenadas inválidas sem lançar exceção", () => {
     expect(parseWkt("POINT (181 -23)").error).toContain("fora do intervalo");
     expect(parseWkt("POINT (x -23)").error).toBeTruthy();
+  });
+
+  it("calcula comparação temporal sem inventar período anterior", () => {
+    const values = new Float64Array([10, 12, 15]);
+    expect(compareTemporal(values, 2, "previous").direction).toBe("up");
+    expect(compareTemporal(values, 0, "previous").previous).toBeNull();
+  });
+
+  it("aceita coleção de geometrias WKT", () => {
+    const result = parseWkt("GEOMETRYCOLLECTION (POINT (-46 -23), LINESTRING (-46 -23, -45 -22))");
+    expect(result.geometry?.type).toBe("GeometryCollection");
   });
 });

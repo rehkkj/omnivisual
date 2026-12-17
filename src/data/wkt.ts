@@ -82,6 +82,17 @@ export function parseWkt(input: unknown): WktParseResult {
           },
           error: null,
         };
+      case "GEOMETRYCOLLECTION": {
+        if (!body) throw new Error("GEOMETRYCOLLECTION vazia.");
+        const geometries: WktGeometry[] = [];
+        const parts = body.split(/,\s*(?=(?:POINT|LINESTRING|POLYGON|MULTIPOINT|MULTILINESTRING|MULTIPOLYGON)\b)/i);
+        for (const part of parts) {
+          const parsed = parseWkt(part);
+          if (!parsed.geometry) throw new Error(parsed.error ?? "Geometria inválida na coleção.");
+          geometries.push(parsed.geometry);
+        }
+        return { geometry: { type: "GeometryCollection", geometries }, error: null };
+      }
       default:
         return { geometry: null, error: `Tipo WKT não suportado: ${type}.` };
     }
