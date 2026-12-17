@@ -152,7 +152,7 @@ class DisplayCard extends formattingSettings.SimpleCard {
   titleColor = new formattingSettings.ColorPicker({
     name: "titleColor",
     displayName: "Cor do título",
-    value: { value: "#17365d" },
+    value: { value: "#000000" },
   });
   titleBold = new formattingSettings.ToggleSwitch({
     name: "titleBold",
@@ -297,6 +297,21 @@ class DisplayCard extends formattingSettings.SimpleCard {
 class AxisCard extends formattingSettings.SimpleCard {
   name = "axes";
   displayName = "Eixos X e Y";
+  showXAxis = new formattingSettings.ToggleSwitch({
+    name: "showXAxis",
+    displayName: "Mostrar eixo X",
+    value: true,
+  });
+  showXAxisValues = new formattingSettings.ToggleSwitch({
+    name: "showXAxisValues",
+    displayName: "Mostrar valores do eixo X",
+    value: true,
+  });
+  showXAxisTitle = new formattingSettings.ToggleSwitch({
+    name: "showXAxisTitle",
+    displayName: "Mostrar título do eixo X",
+    value: true,
+  });
   xAxisTitle = new formattingSettings.TextInput({
     name: "xAxisTitle",
     displayName: "Título do eixo X",
@@ -309,10 +324,25 @@ class AxisCard extends formattingSettings.SimpleCard {
     value: "",
     placeholder: "Automático",
   });
+  showYAxis = new formattingSettings.ToggleSwitch({
+    name: "showYAxis",
+    displayName: "Mostrar eixo Y",
+    value: true,
+  });
+  showYAxisValues = new formattingSettings.ToggleSwitch({
+    name: "showYAxisValues",
+    displayName: "Mostrar valores do eixo Y",
+    value: true,
+  });
+  showYAxisTitle = new formattingSettings.ToggleSwitch({
+    name: "showYAxisTitle",
+    displayName: "Mostrar título do eixo Y",
+    value: true,
+  });
   labelColor = new formattingSettings.ColorPicker({
     name: "labelColor",
     displayName: "Cor dos rótulos dos eixos",
-    value: { value: "#526579" },
+    value: { value: "#000000" },
   });
   labelFontSize = new formattingSettings.NumUpDown({
     name: "labelFontSize",
@@ -359,7 +389,13 @@ class AxisCard extends formattingSettings.SimpleCard {
     value: false,
   });
   slices = [
+    this.showXAxis,
+    this.showXAxisValues,
+    this.showXAxisTitle,
     this.xAxisTitle,
+    this.showYAxis,
+    this.showYAxisValues,
+    this.showYAxisTitle,
     this.yAxisTitle,
     this.labelColor,
     this.labelFontSize,
@@ -383,7 +419,7 @@ class DataLabelsCard extends formattingSettings.SimpleCard {
   color = new formattingSettings.ColorPicker({
     name: "color",
     displayName: "Cor do texto",
-    value: { value: "#334155" },
+    value: { value: "#000000" },
   });
   position = new formattingSettings.ItemDropdown({
     name: "position",
@@ -487,7 +523,7 @@ class PieCard extends formattingSettings.SimpleCard {
   legendColor = new formattingSettings.ColorPicker({
     name: "legendColor",
     displayName: "Cor do texto da legenda",
-    value: { value: "#334155" },
+    value: { value: "#000000" },
   });
   legendFontSize = new formattingSettings.NumUpDown({
     name: "legendFontSize",
@@ -639,7 +675,7 @@ class TableCard extends formattingSettings.SimpleCard {
   headerTextColor = new formattingSettings.ColorPicker({
     name: "headerTextColor",
     displayName: "Texto do cabeçalho",
-    value: { value: "#20364d" },
+    value: { value: "#000000" },
   });
   rowBackground = new formattingSettings.ColorPicker({
     name: "rowBackground",
@@ -659,17 +695,17 @@ class TableCard extends formattingSettings.SimpleCard {
   categoryTextColor = new formattingSettings.ColorPicker({
     name: "categoryTextColor",
     displayName: "Texto das categorias",
-    value: { value: "#26384a" },
+    value: { value: "#000000" },
   });
   subcategoryTextColor = new formattingSettings.ColorPicker({
     name: "subcategoryTextColor",
     displayName: "Texto das subcategorias",
-    value: { value: "#526579" },
+    value: { value: "#000000" },
   });
   groupTextColor = new formattingSettings.ColorPicker({
     name: "groupTextColor",
     displayName: "Texto dos grupos",
-    value: { value: "#17365d" },
+    value: { value: "#000000" },
   });
   gridColor = new formattingSettings.ColorPicker({
     name: "gridColor",
@@ -767,7 +803,7 @@ class VisualStyleCard extends formattingSettings.SimpleCard {
   textColor = new formattingSettings.ColorPicker({
     name: "textColor",
     displayName: "Cor do texto",
-    value: { value: "#334155" },
+    value: { value: "#000000" },
   });
   borderColor = new formattingSettings.ColorPicker({
     name: "borderColor",

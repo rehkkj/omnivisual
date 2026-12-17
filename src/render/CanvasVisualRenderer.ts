@@ -44,6 +44,12 @@ export interface CanvasVisualOptions {
   showMarkers: boolean;
   xAxisTitle: string;
   yAxisTitle: string;
+  showXAxis: boolean;
+  showXAxisValues: boolean;
+  showXAxisTitle: boolean;
+  showYAxis: boolean;
+  showYAxisValues: boolean;
+  showYAxisTitle: boolean;
   axisLabelColor: string;
   axisLabelFontSize: number;
   categoryLabelRotation: string;
@@ -131,6 +137,7 @@ interface MatrixTableRow {
   value: number;
   groupKey: string;
   isGroup: boolean;
+  depth: number;
 }
 
 const MAX_DRAWN_POINTS = 1400;
@@ -1303,7 +1310,7 @@ export class CanvasVisualRenderer {
       const label = matrixRow
         ? matrixRow.isGroup
           ? `${options.tableShowSubcategories ? `${this.matrixCollapsed.has(matrixRow.groupKey) ? "▸" : "▾"}  ` : ""}${category}`
-          : `    ${subcategory}`
+          : `${" ".repeat(Math.max(0, matrixRow.depth * 4))}${category}`
         : `${rankPrefix}${subcategory ? `${category}  ›  ${subcategory}` : category}`;
       if (options.showCategoryLabels) {
         ctx.fillStyle = isGroup
@@ -1442,7 +1449,10 @@ export class CanvasVisualRenderer {
   }
 
   private buildMatrixRows(model: Model, options: CanvasVisualOptions): MatrixTableRow[] {
-    if (!model.category || !model.subcategory) {
+    const levels = model.hierarchyLevels.length > 0
+      ? model.hierarchyLevels
+      : model.category ? [model.category] : [];
+    if (levels.length === 0) {
       this.matrixGroupKeys.clear();
       return Array.from(this.getTableSortIndices(model, options), (index) => ({
         index,
@@ -1451,80 +1461,83 @@ export class CanvasVisualRenderer {
         value: model.values[index],
         groupKey: "",
         isGroup: false,
+        depth: 0,
       }));
     }
-    const groups = new Map<string, {
+    interface HierarchyNode {
       key: string;
-      category: string;
+      label: string;
+      depth: number;
       indices: number[];
       value: number;
-    }>();
-    for (let index = 0; index < model.rowCount; index++) {
-      const rawCategory = model.category.values[index];
-      const category = String(rawCategory ?? "");
-      const key = `${typeof rawCategory}:${category}`;
-      let group = groups.get(key);
-      if (!group) {
-        group = { key, category, indices: [], value: 0 };
-        groups.set(key, group);
-      }
-      group.indices.push(index);
-      if (Number.isFinite(model.values[index])) group.value += model.values[index];
+      children: Map<string, HierarchyNode>;
+      firstIndex: number;
     }
-    const currentKeys = new Set(Array.from(groups.keys()));
+    const root = new Map<string, HierarchyNode>();
+    for (let index = 0; index < model.rowCount; index++) {
+      let parent = root;
+      let parentKey = "";
+      for (let depth = 0; depth < levels.length; depth++) {
+        const raw = levels[depth].values[index];
+        const label = String(raw ?? "");
+        parentKey = `${parentKey}/${depth}:${typeof raw}:${label}`;
+        let node = parent.get(parentKey);
+        if (!node) {
+          node = {
+            key: parentKey,
+            label,
+            depth,
+            indices: [],
+            value: 0,
+            children: new Map(),
+            firstIndex: index,
+          };
+          parent.set(parentKey, node);
+        }
+        node.indices.push(index);
+        if (Number.isFinite(model.values[index])) node.value += model.values[index];
+        parent = node.children;
+      }
+    }
+    const currentKeys = new Set<string>();
+    const descending = options.tableSortOrder === "descending";
+    const direction = descending ? -1 : 1;
+    const compareNodes = (left: HierarchyNode, right: HierarchyNode): number => {
+      if (options.tableSortBy === "value") {
+        if (left.value !== right.value) return (left.value < right.value ? -1 : 1) * direction;
+      }
+      return left.label.localeCompare(right.label) * direction;
+    };
+    const rows: MatrixTableRow[] = [];
+    const walk = (nodes: Map<string, HierarchyNode>, depth: number): void => {
+      const sorted = Array.from(nodes.values()).sort(compareNodes);
+      for (const node of sorted) {
+        currentKeys.add(node.key);
+        const isLeaf = depth === levels.length - 1;
+        rows.push({
+          index: node.firstIndex,
+          category: node.label,
+          subcategory: "",
+          value: node.value,
+          groupKey: node.key,
+          isGroup: !isLeaf,
+          depth: node.depth,
+        });
+        if (!options.tableShowSubcategories) continue;
+        if (!isLeaf && options.tableShowSubcategories && !this.matrixCollapsed.has(node.key)) {
+          walk(node.children, depth + 1);
+        }
+        if (isLeaf && !options.tableShowSubcategories) {
+          continue;
+        }
+      }
+    };
+    walk(root, 0);
     this.matrixGroupKeys = currentKeys;
     this.matrixCollapsed.forEach((key) => {
       if (!currentKeys.has(key)) this.matrixCollapsed.delete(key);
     });
     this.matrixExpanded = this.matrixCollapsed.size === 0;
-    const sortBy = options.tableSortBy === "auto"
-      ? options.type === "ranking" ? "value" : "category"
-      : options.tableSortBy;
-    const descending = options.tableSortOrder === "descending" ||
-      (options.tableSortOrder === "auto" && options.type === "ranking");
-    const direction = descending ? -1 : 1;
-    const compare = (left: number, right: number): number => {
-      if (sortBy === "value") {
-        const leftValue = Number.isFinite(model.values[left]) ? model.values[left] : -Infinity;
-        const rightValue = Number.isFinite(model.values[right]) ? model.values[right] : -Infinity;
-        if (leftValue === rightValue) return left - right;
-        return (leftValue < rightValue ? -1 : 1) * direction;
-      }
-      const comparison = String(model.subcategory?.values[left] ?? "").localeCompare(
-        String(model.subcategory?.values[right] ?? ""),
-      );
-      return comparison === 0 ? left - right : comparison * direction;
-    };
-    const sortedGroups = Array.from(groups.values()).sort((left, right) => {
-      if (sortBy === "value") {
-        if (left.value === right.value) return left.category.localeCompare(right.category);
-        return (left.value < right.value ? -1 : 1) * direction;
-      }
-      return left.category.localeCompare(right.category) * direction;
-    });
-    const rows: MatrixTableRow[] = [];
-    for (const group of sortedGroups) {
-      rows.push({
-        index: group.indices[0],
-        category: group.category,
-        subcategory: "",
-        value: group.value,
-        groupKey: group.key,
-        isGroup: true,
-      });
-      if (!options.tableShowSubcategories || this.matrixCollapsed.has(group.key)) continue;
-      group.indices.sort(compare);
-      for (const index of group.indices) {
-        rows.push({
-          index,
-          category: group.category,
-          subcategory: String(model.subcategory.values[index] ?? ""),
-          value: model.values[index],
-          groupKey: group.key,
-          isGroup: false,
-        });
-      }
-    }
     return rows;
   }
 
@@ -2276,6 +2289,10 @@ export class CanvasVisualRenderer {
     const ctx = this.ctx;
     ctx.strokeStyle = options.foreground;
     ctx.fillStyle = options.axisLabelColor;
+    const showXValues = options.showXAxis && options.showXAxisValues;
+    const showYValues = options.showYAxis && options.showYAxisValues;
+    const showXTitle = options.showXAxis && options.showXAxisTitle;
+    const showYTitle = options.showYAxis && options.showYAxisTitle;
     if (options.showGrid && (options.horizontalGrid || options.verticalGrid)) {
       ctx.globalAlpha = 0.14;
       ctx.beginPath();
@@ -2303,6 +2320,7 @@ export class CanvasVisualRenderer {
         const maxLabelWidth = horizontal ? Math.max(1, plotWidth / 4) : Math.max(1, this.plotLeft - 12);
         const text = this.fitText(this.formatAxisValue(value), maxLabelWidth);
         if (horizontal) {
+          if (!showXValues) continue;
           const halfLabelWidth = ctx.measureText(text).width / 2;
           const position = this.plotLeft + (plotWidth * tick) / 4;
           const boundedPosition = Math.max(
@@ -2311,11 +2329,12 @@ export class CanvasVisualRenderer {
           );
           ctx.fillText(text, boundedPosition, this.height - (options.xAxisTitle.trim() ? 20 : 10));
         } else {
+          if (!showYValues) continue;
           ctx.fillText(text, Math.max(1, this.plotLeft - 8), this.topInset + plotHeight - (plotHeight * tick) / 4);
         }
       }
     }
-    if (options.xAxisTitle.trim()) {
+    if (showXTitle && options.xAxisTitle.trim()) {
       ctx.globalAlpha = 1;
       ctx.fillStyle = options.axisLabelColor;
       ctx.font = `${options.axisTitleItalic ? "italic " : ""}${options.axisTitleBold ? "700 " : "400 "}${options.axisTitleFontSize}px ${options.fontFamily}`;
@@ -2326,7 +2345,7 @@ export class CanvasVisualRenderer {
         this.height - options.axisTitleFontSize / 2 - 2,
       );
     }
-    if (options.yAxisTitle.trim()) {
+    if (showYTitle && options.yAxisTitle.trim()) {
       ctx.save();
       ctx.globalAlpha = 1;
       ctx.fillStyle = options.axisLabelColor;
@@ -2353,7 +2372,16 @@ export class CanvasVisualRenderer {
     horizontal: boolean,
   ): void {
     const ctx = this.ctx;
-    if (!options.showCategoryLabels || !model.category || (horizontal && slot < 14) || this.height < 90) return;
+    if (
+      !options.showCategoryLabels ||
+      (!options.showXAxis && !horizontal) ||
+      (!options.showYAxis && horizontal) ||
+      (!options.showXAxisValues && !horizontal) ||
+      (!options.showYAxisValues && horizontal) ||
+      !model.category ||
+      (horizontal && slot < 14) ||
+      this.height < 90
+    ) return;
     const step = Math.max(1, Math.ceil((this.categoryLabelRotation === 0 ? 70 : 36) / slot));
     const maxChars = horizontal
       ? Math.max(2, Math.min(24, Math.floor((this.plotLeft - 12) / Math.max(1, options.axisLabelFontSize * 0.58))))

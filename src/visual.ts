@@ -287,9 +287,7 @@ export class Visual implements IVisual {
     const useThemeColors = this.settings.visualStyle.useThemeColors.value;
     this.themeColorForKey = (key) =>
       pal.isHighContrast ? pal.foreground.value : pal.getColor(key).value;
-    this.fg = useThemeColors
-      ? pal.foreground?.value || "#333"
-      : this.settings.visualStyle.textColor.value.value;
+    this.fg = this.settings.visualStyle.textColor.value.value || "#000000";
     this.bg = useThemeColors
       ? pal.background?.value || "#fff"
       : this.settings.visualStyle.background.value.value;
@@ -349,9 +347,7 @@ export class Visual implements IVisual {
       showSubtitle: this.settings.display.showSubtitle.value,
       titleAlignment: String(this.settings.display.titleAlignment.value.value),
       titleSize: Number(this.settings.display.titleSize.value),
-      titleColor: this.settings.visualStyle.useThemeColors.value
-        ? this.fg
-        : this.settings.display.titleColor.value.value,
+      titleColor: this.settings.display.titleColor.value.value || "#000000",
       titleBold: this.settings.display.titleBold.value,
       titleItalic: this.settings.display.titleItalic.value,
       titleUnderline: this.settings.display.titleUnderline.value,
@@ -417,9 +413,13 @@ export class Visual implements IVisual {
           : type === "scatter"
             ? this.model?.yMeasureName ?? ""
             : this.model?.measureName ?? ""),
-      axisLabelColor: this.settings.visualStyle.useThemeColors.value
-        ? this.fg
-        : this.settings.axes.labelColor.value.value,
+      showXAxis: this.settings.axes.showXAxis.value,
+      showXAxisValues: this.settings.axes.showXAxisValues.value,
+      showXAxisTitle: this.settings.axes.showXAxisTitle.value,
+      showYAxis: this.settings.axes.showYAxis.value,
+      showYAxisValues: this.settings.axes.showYAxisValues.value,
+      showYAxisTitle: this.settings.axes.showYAxisTitle.value,
+      axisLabelColor: this.settings.axes.labelColor.value.value || "#000000",
       axisLabelFontSize: Number(this.settings.axes.labelFontSize.value),
       categoryLabelRotation: String(this.settings.axes.categoryLabelRotation.value.value),
       axisTitleFontSize: Number(this.settings.axes.titleFontSize.value),

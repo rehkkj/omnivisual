@@ -39,6 +39,11 @@
       "name": "target",
       "displayName": "Meta",
       "kind": "Measure"
+    },
+    {
+      "name": "wkt",
+      "displayName": "Geometria WKT",
+      "kind": "Grouping"
     }
   ],
   "dataViewMappings": [
@@ -54,6 +59,11 @@
             {
               "for": {
                 "in": "subcategory"
+              }
+            },
+            {
+              "for": {
+                "in": "wkt"
               }
             }
           ],
@@ -615,6 +625,18 @@
     "axes": {
       "displayName": "Eixos X e Y",
       "properties": {
+        "showXAxis": {
+          "displayName": "Mostrar eixo X",
+          "type": { "bool": true }
+        },
+        "showXAxisValues": {
+          "displayName": "Mostrar valores do eixo X",
+          "type": { "bool": true }
+        },
+        "showXAxisTitle": {
+          "displayName": "Mostrar título do eixo X",
+          "type": { "bool": true }
+        },
         "xAxisTitle": {
           "displayName": "Título do eixo X",
           "type": {
@@ -626,6 +648,18 @@
           "type": {
             "text": true
           }
+        },
+        "showYAxis": {
+          "displayName": "Mostrar eixo Y",
+          "type": { "bool": true }
+        },
+        "showYAxisValues": {
+          "displayName": "Mostrar valores do eixo Y",
+          "type": { "bool": true }
+        },
+        "showYAxisTitle": {
+          "displayName": "Mostrar título do eixo Y",
+          "type": { "bool": true }
         },
         "labelColor": {
           "displayName": "Cor dos rótulos dos eixos",
