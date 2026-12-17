@@ -82,6 +82,86 @@
             "text": true
           }
         },
+        "showTitle": {
+          "displayName": "Mostrar titulo",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleText": {
+          "displayName": "Texto do titulo",
+          "type": {
+            "text": true
+          }
+        },
+        "subtitle": {
+          "displayName": "Subtitulo",
+          "type": {
+            "text": true
+          }
+        },
+        "titleAlignment": {
+          "displayName": "Alinhamento do titulo",
+          "type": {
+            "text": true
+          }
+        },
+        "titleSize": {
+          "displayName": "Tamanho do titulo",
+          "type": {
+            "numeric": true
+          }
+        },
+        "titleColor": {
+          "displayName": "Cor do titulo",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "titleBold": {
+          "displayName": "Titulo em negrito",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleItalic": {
+          "displayName": "Titulo em italico",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleUnderline": {
+          "displayName": "Titulo sublinhado",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleBackground": {
+          "displayName": "Fundo do titulo",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleBackgroundColor": {
+          "displayName": "Cor do fundo do titulo",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "subtitleSize": {
+          "displayName": "Tamanho do subtitulo",
+          "type": {
+            "numeric": true
+          }
+        },
         "showLabels": {
           "displayName": "Rotulos",
           "type": {
@@ -90,6 +170,184 @@
         },
         "showLegend": {
           "displayName": "Legenda",
+          "type": {
+            "bool": true
+          }
+        },
+        "showGrid": {
+          "displayName": "Linhas de grade",
+          "type": {
+            "bool": true
+          }
+        },
+        "horizontalGrid": {
+          "displayName": "Linhas horizontais",
+          "type": {
+            "bool": true
+          }
+        },
+        "verticalGrid": {
+          "displayName": "Linhas verticais",
+          "type": {
+            "bool": true
+          }
+        },
+        "showCategoryLabels": {
+          "displayName": "Rotulos das categorias",
+          "type": {
+            "bool": true
+          }
+        },
+        "showValueLabels": {
+          "displayName": "Rotulos dos eixos",
+          "type": {
+            "bool": true
+          }
+        },
+        "showMarkers": {
+          "displayName": "Marcadores",
+          "type": {
+            "bool": true
+          }
+        },
+        "xAxisTitle": {
+          "displayName": "Titulo do eixo X",
+          "type": {
+            "text": true
+          }
+        },
+        "yAxisTitle": {
+          "displayName": "Titulo do eixo Y",
+          "type": {
+            "text": true
+          }
+        },
+        "axisLabelColor": {
+          "displayName": "Cor dos rotulos dos eixos",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "axisLabelSize": {
+          "displayName": "Tamanho dos rotulos dos eixos",
+          "type": {
+            "numeric": true
+          }
+        },
+        "axisTitleSize": {
+          "displayName": "Tamanho dos titulos dos eixos",
+          "type": {
+            "numeric": true
+          }
+        },
+        "dataLabelEnabled": {
+          "displayName": "Mostrar rotulos de dados",
+          "type": {
+            "bool": true
+          }
+        },
+        "dataLabelColor": {
+          "displayName": "Cor dos rotulos",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "dataLabelPosition": {
+          "displayName": "Posicao dos rotulos",
+          "type": {
+            "text": true
+          }
+        },
+        "dataLabelUnits": {
+          "displayName": "Unidades dos rotulos",
+          "type": {
+            "text": true
+          }
+        },
+        "dataLabelDecimals": {
+          "displayName": "Casas decimais dos rotulos",
+          "type": {
+            "numeric": true
+          }
+        },
+        "dataLabelBackground": {
+          "displayName": "Fundo dos rotulos",
+          "type": {
+            "bool": true
+          }
+        },
+        "dataLabelBackgroundColor": {
+          "displayName": "Cor do fundo dos rotulos",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "dataLabelSize": {
+          "displayName": "Tamanho dos rotulos",
+          "type": {
+            "numeric": true
+          }
+        },
+        "dataLabelBold": {
+          "displayName": "Rotulos em negrito",
+          "type": {
+            "bool": true
+          }
+        },
+        "dataLabelItalic": {
+          "displayName": "Rotulos em italico",
+          "type": {
+            "bool": true
+          }
+        },
+        "borderWidth": {
+          "displayName": "Espessura da borda",
+          "type": {
+            "numeric": true
+          }
+        },
+        "borderColor": {
+          "displayName": "Cor da borda",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "fontFamily": {
+          "displayName": "Familia da fonte",
+          "type": {
+            "text": true
+          }
+        },
+        "fontSize": {
+          "displayName": "Tamanho da fonte",
+          "type": {
+            "numeric": true
+          }
+        },
+        "transparentBackground": {
+          "displayName": "Fundo transparente",
+          "type": {
+            "bool": true
+          }
+        },
+        "useThemeColors": {
+          "displayName": "Usar cores do tema",
           "type": {
             "bool": true
           }

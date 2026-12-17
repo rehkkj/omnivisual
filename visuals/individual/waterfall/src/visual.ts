@@ -71,7 +71,13 @@ export class Visual implements powerbi.extensibility.visual.IVisual {
   }
 
   private format(value:number):string {
-    return new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(value);
+    const decimals=Math.max(0,Math.min(10,this.settings.chart.dataLabelDecimals?.value||2));
+    const unit=String(this.settings.chart.dataLabelUnits?.value.value||"auto");
+    const absolute=Math.abs(value);
+    const selected=unit==="auto"?absolute>=1e9?"billions":absolute>=1e6?"millions":absolute>=1e3?"thousands":"none":unit;
+    const scales:Record<string,{scale:number,suffix:string}>={none:{scale:1,suffix:""},thousands:{scale:1e3,suffix:" mil"},millions:{scale:1e6,suffix:" mi"},billions:{scale:1e9,suffix:" bi"}};
+    const scale=scales[selected]||scales.none;
+    return new Intl.NumberFormat("pt-BR",{minimumFractionDigits:decimals,maximumFractionDigits:decimals}).format(value/scale.scale)+scale.suffix;
   }
 
   private render = ():void => {
@@ -80,13 +86,37 @@ export class Visual implements powerbi.extensibility.visual.IVisual {
     const progress = animate ? Math.min(1,(performance.now()-this.started)/duration) : 1;
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
     const context=this.context;
-    context.clearRect(0,0,w,h);
-    context.fillStyle=this.settings.chart.background.value.value;
-    context.fillRect(0,0,w,h);
-    context.fillStyle=this.settings.chart.foreground.value.value;
-    context.font="600 15px Segoe UI";
-    context.textAlign="left";
-    context.fillText(this.settings.chart.title.value||"Cascata",12,24);
+    const font=String(this.settings.chart.fontFamily?.value.value||"Segoe UI");
+    if(this.settings.chart.transparentBackground?.value) context.clearRect(0,0,w,h);
+    else { context.fillStyle=this.settings.chart.background.value.value; context.fillRect(0,0,w,h); }
+    if((this.settings.chart.borderWidth?.value||0)>0){
+      context.strokeStyle=this.settings.chart.borderColor?.value.value||"#cbd5e1";
+      context.lineWidth=this.settings.chart.borderWidth?.value||0;
+      context.strokeRect(context.lineWidth/2,context.lineWidth/2,w-context.lineWidth,h-context.lineWidth);
+    }
+    if(this.settings.chart.showGrid?.value){
+      context.strokeStyle=this.settings.chart.axisLabelColor?.value.value||"#94a3b8";
+      context.globalAlpha=.14; context.beginPath();
+      if(this.settings.chart.verticalGrid?.value) for(let i=1;i<5;i++){context.moveTo(50+i*(w-70)/4,38);context.lineTo(50+i*(w-70)/4,h-38);}
+      if(this.settings.chart.horizontalGrid?.value) for(let i=1;i<5;i++){context.moveTo(50,h-38-i*(h-76)/4);context.lineTo(w-20,h-38-i*(h-76)/4);}
+      context.stroke(); context.globalAlpha=1;
+    }
+    if(this.settings.chart.showTitle?.value){
+      const text=this.settings.chart.titleText?.value||this.settings.chart.title.value||"Cascata";
+      const size=this.settings.chart.titleSize?.value||15;
+      const weight=this.settings.chart.titleBold?.value?"700":"400";
+      const style=this.settings.chart.titleItalic?.value?"italic ":"";
+      context.font=style+weight+" "+size+"px "+font;
+      context.fillStyle=this.settings.chart.titleColor?.value.value||"#17365d";
+      const alignment=this.settings.chart.titleAlignment?.value.value||"left";
+      context.textAlign=alignment==="center"?"center":alignment==="right"?"right":"left";
+      const x=alignment==="center"?w/2:alignment==="right"?w-12:12;
+      if(this.settings.chart.titleBackground?.value){const mw=context.measureText(text).width;const bx=alignment==="center"?x-mw/2-5:alignment==="right"?x-mw-5:x-5;context.fillStyle=this.settings.chart.titleBackgroundColor?.value.value||"#e8eef5";context.fillRect(bx,5,mw+10,size+12);}
+      context.fillStyle=this.settings.chart.titleColor?.value.value||"#17365d";
+      context.fillText(text,x,22);
+      if(this.settings.chart.titleUnderline?.value){const mw=context.measureText(text).width;const bx=alignment==="center"?x-mw/2:alignment==="right"?x-mw:x;context.beginPath();context.moveTo(bx,26);context.lineTo(bx+mw,26);context.strokeStyle=context.fillStyle;context.stroke();}
+      if(this.settings.chart.subtitle?.value){context.font=(this.settings.chart.subtitleSize?.value||11)+"px "+font;context.fillStyle=this.settings.chart.axisLabelColor?.value.value||"#526579";context.fillText(this.settings.chart.subtitle.value,x,39);}
+    }
     const colors=["#075a8f","#2f6fed","#e5b72f","#2a9d8f","#e76f51","#26384a"];
     context.textAlign="center";
     this.drawWaterfall(context,w,h,categories,values,progress,colors);
@@ -96,11 +126,11 @@ export class Visual implements powerbi.extensibility.visual.IVisual {
   private drawColumns(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],progress:number,colors:string[]):void {
     if (!values.length) return; const min=Math.min(0,...values.filter(Number.isFinite)); const max=Math.max(1,...values.filter(Number.isFinite));
     const slot=(w-70)/values.length;
-    for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i]))continue;const bw=Math.max(3,slot*.68);const bh=(values[i]-min)/(max-min)*(h-76)*progress;context.fillStyle=colors[i%colors.length];context.fillRect(50+i*slot+(slot-bw)/2,h-38-bh,bw,bh);if(this.settings.chart.showLabels.value)context.fillText(this.format(values[i]),50+i*slot+slot/2,h-42-bh);}
+    for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i]))continue;const bw=Math.max(3,slot*.68);const bh=(values[i]-min)/(max-min)*(h-76)*progress;context.fillStyle=colors[i%colors.length];context.fillRect(50+i*slot+(slot-bw)/2,h-38-bh,bw,bh);if((this.settings.chart.showLabels.value || this.settings.chart.dataLabelEnabled?.value)){context.fillStyle=this.settings.chart.dataLabelColor?.value.value||context.fillStyle;context.font=(this.settings.chart.dataLabelBold?.value?"700 ":"")+ (this.settings.chart.dataLabelItalic?.value?"italic ":"")+(this.settings.chart.dataLabelSize?.value||11)+"px "+(this.settings.chart.fontFamily?.value.value||"Segoe UI");context.fillText(this.format(values[i]),50+i*slot+slot/2,h-42-bh);}}
   }
   private drawHorizontalBars(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],progress:number,colors:string[]):void {
     if (!values.length) return; const max=Math.max(1,...values.map(v=>Math.abs(v)).filter(Number.isFinite)); const slot=(h-60)/values.length;
-    for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i]))continue;const bw=Math.abs(values[i])/max*(w-130)*progress;context.fillStyle=colors[i%colors.length];context.fillRect(values[i]>=0?54:54-bw,i*slot+34,bw,Math.max(8,slot-8));context.textAlign="right";context.fillStyle="#26384a";context.fillText(categories[i]||"",48,i*slot+34+slot/2);if(this.settings.chart.showLabels.value){context.textAlign="left";context.fillStyle="#26384a";context.fillText(this.format(values[i]),values[i]>=0?58+bw:58-bw,i*slot+34+slot/2);}}
+    for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i]))continue;const bw=Math.abs(values[i])/max*(w-130)*progress;context.fillStyle=colors[i%colors.length];context.fillRect(values[i]>=0?54:54-bw,i*slot+34,bw,Math.max(8,slot-8));context.textAlign="right";context.fillStyle="#26384a";context.fillText(categories[i]||"",48,i*slot+34+slot/2);if((this.settings.chart.showLabels.value || this.settings.chart.dataLabelEnabled?.value)){context.textAlign="left";context.fillStyle="#26384a";context.fillStyle=this.settings.chart.dataLabelColor?.value.value||context.fillStyle;context.font=(this.settings.chart.dataLabelBold?.value?"700 ":"")+ (this.settings.chart.dataLabelItalic?.value?"italic ":"")+(this.settings.chart.dataLabelSize?.value||11)+"px "+(this.settings.chart.fontFamily?.value.value||"Segoe UI");context.fillText(this.format(values[i]),values[i]>=0?58+bw:58-bw,i*slot+34+slot/2);}}
   }
   private drawLine(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],progress:number,colors:string[]):void {
     if(!values.length)return;const finite=values.filter(Number.isFinite);const min=Math.min(0,...finite),max=Math.max(1,...finite);context.strokeStyle=colors[0];context.lineWidth=this.settings.chart.lineWidth?.value||2;context.beginPath();let first=true;
@@ -117,17 +147,17 @@ export class Visual implements powerbi.extensibility.visual.IVisual {
     for(const point of finite){const x=50+(point.x-minX)/(maxX-minX)*(w-70);const y=h-38-(point.y-minY)/(maxY-minY)*(h-76)*progress;context.beginPath();context.arc(x,y,bubbleSize,0,Math.PI*2);context.fillStyle=colors[0];context.globalAlpha=.78;context.fill();context.globalAlpha=1;}
   }
   private drawKpi(context:CanvasRenderingContext2D,w:number,h:number,values:number[],target:number,comparison:number,progress:number,colors:string[]):void {
-    const value=(values[0]||0)*progress;context.textAlign="center";context.fillStyle=colors[0];context.font="600 38px Segoe UI";context.fillText(this.format(value),w/2,h/2);context.fillStyle="#526579";context.font="13px Segoe UI";if(this.settings.chart.showTrend?.value)context.fillText("Meta: "+(Number.isFinite(target)?this.format(target):"--"),w/2,h/2+32);if(this.settings.chart.showVariance?.value&&Number.isFinite(comparison))context.fillText("Variacao: "+this.format(comparison),w/2,h/2+52);
+    const value=(values[0]||0)*progress;context.textAlign="center";context.fillStyle=colors[0];context.font="600 38px Segoe UI";context.fillStyle=this.settings.chart.dataLabelColor?.value.value||context.fillStyle;context.font=(this.settings.chart.dataLabelBold?.value?"700 ":"")+ (this.settings.chart.dataLabelItalic?.value?"italic ":"")+(this.settings.chart.dataLabelSize?.value||11)+"px "+(this.settings.chart.fontFamily?.value.value||"Segoe UI");context.fillText(this.format(value),w/2,h/2);context.fillStyle="#526579";context.font="13px Segoe UI";if(this.settings.chart.showTrend?.value)context.fillText("Meta: "+(Number.isFinite(target)?this.format(target):"--"),w/2,h/2+32);if(this.settings.chart.showVariance?.value&&Number.isFinite(comparison))context.fillText("Variacao: "+this.format(comparison),w/2,h/2+52);
   }
   private drawTable(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],progress:number):void {
     const row=Math.max(28,Math.min(44,(h-54)/Math.max(1,values.length)));context.fillStyle="#e8eef5";context.fillRect(12,42,w-24,row);context.fillStyle="#17365d";context.textAlign="left";context.fillText("Categoria",20,42+row/2);context.textAlign="right";context.fillText("Valor",w-20,42+row/2);
-    for(let i=0;i<values.length&&42+(i+1)*row<h;i++){const y=42+(i+1)*row;context.fillStyle=i%2?"#f4f7fa":"#fff";context.fillRect(12,y,w-24,row);context.fillStyle="#26384a";context.textAlign="left";context.fillText(categories[i]||"",20,y+row/2);context.textAlign="right";context.fillText(this.format(values[i]),w-20,y+row/2);}
+    for(let i=0;i<values.length&&42+(i+1)*row<h;i++){const y=42+(i+1)*row;context.fillStyle=i%2?"#f4f7fa":"#fff";context.fillRect(12,y,w-24,row);context.fillStyle="#26384a";context.textAlign="left";context.fillText(categories[i]||"",20,y+row/2);context.textAlign="right";context.fillStyle=this.settings.chart.dataLabelColor?.value.value||context.fillStyle;context.font=(this.settings.chart.dataLabelBold?.value?"700 ":"")+ (this.settings.chart.dataLabelItalic?.value?"italic ":"")+(this.settings.chart.dataLabelSize?.value||11)+"px "+(this.settings.chart.fontFamily?.value.value||"Segoe UI");context.fillText(this.format(values[i]),w-20,y+row/2);}
   }
   private drawMatrix(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],progress:number):void {
     this.drawTable(context,w,h,categories,values,progress);context.strokeStyle="#cbd5e1";context.beginPath();context.moveTo(w*.66,42);context.lineTo(w*.66,h);context.stroke();
   }
   private drawFunnel(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],progress:number,colors:string[]):void {
-    const finite=values.filter(Number.isFinite),max=Math.max(1,...finite);for(let i=0;i<finite.length;i++){const bw=finite[i]/max*(w-80)*progress;const y=42+i*(h-52)/Math.max(1,finite.length);context.fillStyle=colors[i%colors.length];context.fillRect((w-bw)/2,y,bw,Math.max(12,(h-52)/Math.max(1,finite.length)-6));if(this.settings.chart.showLabels.value){context.fillStyle="#26384a";context.textAlign="center";context.fillText(categories[i]+" - "+this.format(finite[i]),w/2,y+12);}}
+    const finite=values.filter(Number.isFinite),max=Math.max(1,...finite);for(let i=0;i<finite.length;i++){const bw=finite[i]/max*(w-80)*progress;const y=42+i*(h-52)/Math.max(1,finite.length);context.fillStyle=colors[i%colors.length];context.fillRect((w-bw)/2,y,bw,Math.max(12,(h-52)/Math.max(1,finite.length)-6));if((this.settings.chart.showLabels.value || this.settings.chart.dataLabelEnabled?.value)){context.fillStyle="#26384a";context.textAlign="center";context.fillText(categories[i]+" - "+this.format(finite[i]),w/2,y+12);}}
   }
   private drawWaterfall(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],progress:number,colors:string[]):void {
     let sum=0;const slot=(w-70)/Math.max(1,values.length);for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i]))continue;const next=sum+values[i];const top=Math.max(next,sum),bottom=Math.min(next,sum);context.fillStyle=values[i]>=0?"#2a9d8f":"#e76f51";const bh=Math.max(2,Math.abs(next-sum)/(Math.max(1,Math.abs(top)+Math.abs(bottom)))*(h-76)*progress);context.fillRect(50+i*slot+(slot-22)/2,h-38-bh,22,bh);context.strokeStyle="#94a3b8";context.beginPath();context.moveTo(50+i*slot,h-38-bh);context.lineTo(50+(i+1)*slot,h-38-bh);context.stroke();sum=next;}
@@ -140,7 +170,7 @@ export class Visual implements powerbi.extensibility.visual.IVisual {
     const total=values.reduce((s,v)=>s+(Number.isFinite(v)&&v>0?v:0),0);let angle=-Math.PI/2;const cx=w/2,cy=h/2,r=Math.min(w,h)*.34;
     const holeSize=donut?Math.max(0,Math.min(80,this.settings.chart.holeSize?.value||58))/100:0;
     const explode=Math.max(0,Math.min(20,this.settings.chart.explode?.value||0));
-    for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i])||values[i]<=0)continue;const next=angle+values[i]/Math.max(1,total)*Math.PI*2;const mid=(angle+next)/2;const ox=Math.cos(mid)*explode,oy=Math.sin(mid)*explode;context.beginPath();context.moveTo(cx+ox,cy+oy);context.arc(cx+ox,cy+oy,r*progress,angle,next);context.closePath();context.fillStyle=colors[i%colors.length];context.fill();angle=next;}if(donut){context.beginPath();context.arc(cx,cy,r*(Math.max(.3,Math.min(.8,holeSize||.58))),0,Math.PI*2);context.fillStyle="#fff";context.fill();context.fillStyle="#26384a";context.textAlign="center";context.fillText(this.format(total),cx,cy);}
+    for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i])||values[i]<=0)continue;const next=angle+values[i]/Math.max(1,total)*Math.PI*2;const mid=(angle+next)/2;const ox=Math.cos(mid)*explode,oy=Math.sin(mid)*explode;context.beginPath();context.moveTo(cx+ox,cy+oy);context.arc(cx+ox,cy+oy,r*progress,angle,next);context.closePath();context.fillStyle=colors[i%colors.length];context.fill();angle=next;}if(donut){context.beginPath();context.arc(cx,cy,r*(Math.max(.3,Math.min(.8,holeSize||.58))),0,Math.PI*2);context.fillStyle="#fff";context.fill();context.fillStyle="#26384a";context.textAlign="center";context.fillStyle=this.settings.chart.dataLabelColor?.value.value||context.fillStyle;context.font=(this.settings.chart.dataLabelBold?.value?"700 ":"")+ (this.settings.chart.dataLabelItalic?.value?"italic ":"")+(this.settings.chart.dataLabelSize?.value||11)+"px "+(this.settings.chart.fontFamily?.value.value||"Segoe UI");context.fillText(this.format(total),cx,cy);}
   }
   private drawHistogram(context:CanvasRenderingContext2D,w:number,h:number,values:number[],progress:number,colors:string[]):void {
     const finite=values.filter(Number.isFinite);if(!finite.length)return;const min=Math.min(...finite),max=Math.max(...finite),bins=Math.max(1,Math.min(100,this.settings.chart.binCount?.value||10));const counts=new Array(bins).fill(0);
@@ -150,7 +180,7 @@ export class Visual implements powerbi.extensibility.visual.IVisual {
     let x=12,y=44;for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i]))continue;const bw=Math.max(36,(w-24)*(values[i]/Math.max(1,...values))*progress);const bh=Math.max(36,(h-64)*(values[i]/Math.max(1,...values))*progress);context.fillStyle=colors[i%colors.length];context.fillRect(x,y,Math.min(w-x-12,bw),Math.min(h-y-12,bh));context.fillStyle="#fff";context.fillText(categories[i]||"",x+6,y+18);x+=bw+6;if(x>w-80){x=12;y+=bh+6;if(y>h-50)y=44;}}
   }
   private drawGauge(context:CanvasRenderingContext2D,w:number,h:number,values:number[],target:number,progress:number,colors:string[]):void {
-    const cx=w/2,cy=h*.72,r=Math.min(w,h*.8)*.36,value=(values[0]||0)*progress;const minimum=this.settings.chart.minimum?.value||0;const maximum=Math.max(minimum+1,this.settings.chart.maximum?.value||100);const ratio=Math.max(0,Math.min(1,(value-minimum)/(maximum-minimum)));context.lineWidth=14;context.strokeStyle="#dbe5ed";context.beginPath();context.arc(cx,cy,r,Math.PI,Math.PI*2);context.stroke();context.strokeStyle=colors[0];context.beginPath();context.arc(cx,cy,r,Math.PI,Math.PI*(1+ratio));context.stroke();context.textAlign="center";context.fillStyle="#26384a";context.fillText(this.format(value),cx,cy);
+    const cx=w/2,cy=h*.72,r=Math.min(w,h*.8)*.36,value=(values[0]||0)*progress;const minimum=this.settings.chart.minimum?.value||0;const maximum=Math.max(minimum+1,this.settings.chart.maximum?.value||100);const ratio=Math.max(0,Math.min(1,(value-minimum)/(maximum-minimum)));context.lineWidth=14;context.strokeStyle="#dbe5ed";context.beginPath();context.arc(cx,cy,r,Math.PI,Math.PI*2);context.stroke();context.strokeStyle=colors[0];context.beginPath();context.arc(cx,cy,r,Math.PI,Math.PI*(1+ratio));context.stroke();context.textAlign="center";context.fillStyle="#26384a";context.fillStyle=this.settings.chart.dataLabelColor?.value.value||context.fillStyle;context.font=(this.settings.chart.dataLabelBold?.value?"700 ":"")+ (this.settings.chart.dataLabelItalic?.value?"italic ":"")+(this.settings.chart.dataLabelSize?.value||11)+"px "+(this.settings.chart.fontFamily?.value.value||"Segoe UI");context.fillText(this.format(value),cx,cy);
   }
   private drawBullet(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],target:number,progress:number,colors:string[]):void {
     const value=values[0]||0,max=Math.max(1,Math.abs(value),Number.isFinite(target)?Math.abs(target):1);context.fillStyle="#dbe5ed";context.fillRect(50,h/2-24,w-100,48);context.fillStyle=colors[0];context.fillRect(50,h/2-8,(w-100)*Math.abs(value)/max*progress,16);context.strokeStyle="#26384a";context.beginPath();context.moveTo(50+(w-100)*Math.abs(target)/max,h/2-28);context.lineTo(50+(w-100)*Math.abs(target)/max,h/2+28);context.stroke();

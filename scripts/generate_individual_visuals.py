@@ -361,10 +361,8 @@ def settings_kind(kind, label):
         extra = """
   bubbleSize = new formattingSettings.NumUpDown({ name: "bubbleSize", displayName: "Tamanho das bolhas", value: 5, options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 2 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 20 } } });
   quadrants = new formattingSettings.ToggleSwitch({ name: "quadrants", displayName: "Mostrar quadrantes", value: false });
-  xAxisTitle = new formattingSettings.TextInput({ name: "xAxisTitle", displayName: "Titulo do eixo X", value: "", placeholder: "Eixo X" });
-  yAxisTitle = new formattingSettings.TextInput({ name: "yAxisTitle", displayName: "Titulo do eixo Y", value: "", placeholder: "Eixo Y" });
 """
-        extras = ["this.bubbleSize", "this.quadrants", "this.xAxisTitle", "this.yAxisTitle"]
+        extras = ["this.bubbleSize", "this.quadrants"]
     elif kind in {"table", "matrix"}:
         extra = """
   rowHeight = new formattingSettings.NumUpDown({ name: "rowHeight", displayName: "Altura das linhas", value: 32, options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 20 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 80 } } });
@@ -422,8 +420,6 @@ def settings_kind(kind, label):
     else:
         extra = ""
         extras = []
-    hidden_histogram = "" if kind == "histogram" else '  binCount = new formattingSettings.NumUpDown({ name: "binCount", displayName: "Quantidade de intervalos", value: 10, options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 1 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 100 } } });\n'
-    hidden_ranking = "" if kind == "ranking" else '  topN = new formattingSettings.NumUpDown({ name: "topN", displayName: "Top N", value: 10, options: { minValue: { type: powerbi.visuals.ValidatorType.Min, value: 1 }, maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 100 } } });\n'
     return f'''import powerbi from "powerbi-visuals-api";
 import {{ formattingSettings }} from "powerbi-visuals-utils-formattingmodel";
 
@@ -432,14 +428,52 @@ class ChartCard extends formattingSettings.SimpleCard {{
   displayName = "{label}";
   title = new formattingSettings.TextInput({{ name: "title", displayName: "Titulo", value: "", placeholder: "Titulo opcional" }});
   showLabels = new formattingSettings.ToggleSwitch({{ name: "showLabels", displayName: "Rotulos", value: true }});
-  showLegend = new formattingSettings.ToggleSwitch({{ name: "showLegend", displayName: "Legenda", value: true }});
   foreground = new formattingSettings.ColorPicker({{ name: "foreground", displayName: "Cor principal", value: {{ value: "#075a8f" }} }});
   background = new formattingSettings.ColorPicker({{ name: "background", displayName: "Fundo", value: {{ value: "#ffffff" }} }});
   animate = new formattingSettings.ToggleSwitch({{ name: "animate", displayName: "Animar entrada", value: true }});
   duration = new formattingSettings.NumUpDown({{ name: "duration", displayName: "Duracao (ms)", value: 700, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 100 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 5000 }} }} }});
-{hidden_histogram}{hidden_ranking}
+  showTitle = new formattingSettings.ToggleSwitch({{ name: "showTitle", displayName: "Mostrar titulo", value: true }});
+  titleText = new formattingSettings.TextInput({{ name: "titleText", displayName: "Texto do titulo", value: "", placeholder: "Titulo automatico" }});
+  subtitle = new formattingSettings.TextInput({{ name: "subtitle", displayName: "Subtitulo", value: "", placeholder: "Subtitulo opcional" }});
+  titleAlignment = new formattingSettings.ItemDropdown({{ name: "titleAlignment", displayName: "Alinhamento do titulo", items: [{{ displayName: "Esquerda", value: "left" }}, {{ displayName: "Centro", value: "center" }}, {{ displayName: "Direita", value: "right" }}], value: {{ displayName: "Esquerda", value: "left" }} }});
+  titleSize = new formattingSettings.NumUpDown({{ name: "titleSize", displayName: "Tamanho do titulo", value: 15, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 8 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 40 }} }} }});
+  titleColor = new formattingSettings.ColorPicker({{ name: "titleColor", displayName: "Cor do titulo", value: {{ value: "#17365d" }} }});
+  titleBold = new formattingSettings.ToggleSwitch({{ name: "titleBold", displayName: "Titulo em negrito", value: true }});
+  titleItalic = new formattingSettings.ToggleSwitch({{ name: "titleItalic", displayName: "Titulo em italico", value: false }});
+  titleUnderline = new formattingSettings.ToggleSwitch({{ name: "titleUnderline", displayName: "Titulo sublinhado", value: false }});
+  titleBackground = new formattingSettings.ToggleSwitch({{ name: "titleBackground", displayName: "Fundo do titulo", value: false }});
+  titleBackgroundColor = new formattingSettings.ColorPicker({{ name: "titleBackgroundColor", displayName: "Cor do fundo do titulo", value: {{ value: "#e8eef5" }} }});
+  subtitleSize = new formattingSettings.NumUpDown({{ name: "subtitleSize", displayName: "Tamanho do subtitulo", value: 11, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 8 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 28 }} }} }});
+  showLegend = new formattingSettings.ToggleSwitch({{ name: "showLegend", displayName: "Mostrar legenda", value: true }});
+  showGrid = new formattingSettings.ToggleSwitch({{ name: "showGrid", displayName: "Mostrar linhas de grade", value: true }});
+  horizontalGrid = new formattingSettings.ToggleSwitch({{ name: "horizontalGrid", displayName: "Linhas de grade horizontais", value: true }});
+  verticalGrid = new formattingSettings.ToggleSwitch({{ name: "verticalGrid", displayName: "Linhas de grade verticais", value: true }});
+  showCategoryLabels = new formattingSettings.ToggleSwitch({{ name: "showCategoryLabels", displayName: "Rotulos das categorias", value: true }});
+  showValueLabels = new formattingSettings.ToggleSwitch({{ name: "showValueLabels", displayName: "Rotulos dos eixos", value: true }});
+  showMarkers = new formattingSettings.ToggleSwitch({{ name: "showMarkers", displayName: "Mostrar marcadores", value: true }});
+  xAxisTitle = new formattingSettings.TextInput({{ name: "xAxisTitle", displayName: "Titulo do eixo X", value: "", placeholder: "Eixo X" }});
+  yAxisTitle = new formattingSettings.TextInput({{ name: "yAxisTitle", displayName: "Titulo do eixo Y", value: "", placeholder: "Eixo Y" }});
+  axisLabelColor = new formattingSettings.ColorPicker({{ name: "axisLabelColor", displayName: "Cor dos rotulos dos eixos", value: {{ value: "#526579" }} }});
+  axisLabelSize = new formattingSettings.NumUpDown({{ name: "axisLabelSize", displayName: "Tamanho dos rotulos dos eixos", value: 11, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 8 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 24 }} }} }});
+  axisTitleSize = new formattingSettings.NumUpDown({{ name: "axisTitleSize", displayName: "Tamanho dos titulos dos eixos", value: 12, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 8 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 24 }} }} }});
+  dataLabelEnabled = new formattingSettings.ToggleSwitch({{ name: "dataLabelEnabled", displayName: "Mostrar rotulos de dados", value: false }});
+  dataLabelColor = new formattingSettings.ColorPicker({{ name: "dataLabelColor", displayName: "Cor dos rotulos", value: {{ value: "#26384a" }} }});
+  dataLabelPosition = new formattingSettings.ItemDropdown({{ name: "dataLabelPosition", displayName: "Posicao dos rotulos", items: [{{ displayName: "Externo", value: "outsideEnd" }}, {{ displayName: "Interno", value: "insideEnd" }}, {{ displayName: "Centro", value: "center" }}], value: {{ displayName: "Externo", value: "outsideEnd" }} }});
+  dataLabelUnits = new formattingSettings.ItemDropdown({{ name: "dataLabelUnits", displayName: "Unidades de exibicao", items: [{{ displayName: "Automatico", value: "auto" }}, {{ displayName: "Nenhum", value: "none" }}, {{ displayName: "Milhares", value: "thousands" }}, {{ displayName: "Milhoes", value: "millions" }}, {{ displayName: "Bilhoes", value: "billions" }}], value: {{ displayName: "Automatico", value: "auto" }} }});
+  dataLabelDecimals = new formattingSettings.NumUpDown({{ name: "dataLabelDecimals", displayName: "Casas decimais", value: 2, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 0 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 10 }} }} }});
+  dataLabelBackground = new formattingSettings.ToggleSwitch({{ name: "dataLabelBackground", displayName: "Fundo dos rotulos", value: false }});
+  dataLabelBackgroundColor = new formattingSettings.ColorPicker({{ name: "dataLabelBackgroundColor", displayName: "Cor do fundo dos rotulos", value: {{ value: "#ffffff" }} }});
+  dataLabelSize = new formattingSettings.NumUpDown({{ name: "dataLabelSize", displayName: "Tamanho dos rotulos", value: 11, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 8 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 32 }} }} }});
+  dataLabelBold = new formattingSettings.ToggleSwitch({{ name: "dataLabelBold", displayName: "Rotulos em negrito", value: false }});
+  dataLabelItalic = new formattingSettings.ToggleSwitch({{ name: "dataLabelItalic", displayName: "Rotulos em italico", value: false }});
+  borderWidth = new formattingSettings.NumUpDown({{ name: "borderWidth", displayName: "Espessura da borda", value: 0, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 0 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 8 }} }} }});
+  borderColor = new formattingSettings.ColorPicker({{ name: "borderColor", displayName: "Cor da borda", value: {{ value: "#cbd5e1" }} }});
+  fontFamily = new formattingSettings.ItemDropdown({{ name: "fontFamily", displayName: "Familia da fonte", items: [{{ displayName: "Segoe UI", value: "Segoe UI" }}, {{ displayName: "DIN", value: "DIN" }}, {{ displayName: "Aptos", value: "Aptos" }}, {{ displayName: "Arial", value: "Arial" }}, {{ displayName: "Calibri", value: "Calibri" }}, {{ displayName: "Verdana", value: "Verdana" }}, {{ displayName: "Times New Roman", value: "Times New Roman" }}], value: {{ displayName: "Segoe UI", value: "Segoe UI" }} }});
+  fontSize = new formattingSettings.NumUpDown({{ name: "fontSize", displayName: "Tamanho da fonte", value: 12, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 8 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 32 }} }} }});
+  transparentBackground = new formattingSettings.ToggleSwitch({{ name: "transparentBackground", displayName: "Fundo transparente", value: false }});
+  useThemeColors = new formattingSettings.ToggleSwitch({{ name: "useThemeColors", displayName: "Usar cores do tema", value: true }});
 {extra}
-  slices = [this.title, this.showLabels, this.showLegend, this.foreground, this.background, this.animate, this.duration{", " + ", ".join(extras) if extras else ""}];
+  slices = [this.showTitle, this.titleText, this.subtitle, this.titleAlignment, this.titleSize, this.titleColor, this.titleBold, this.titleItalic, this.titleUnderline, this.titleBackground, this.titleBackgroundColor, this.subtitleSize, this.showLegend, this.showGrid, this.horizontalGrid, this.verticalGrid, this.showCategoryLabels, this.showValueLabels, this.showMarkers, this.xAxisTitle, this.yAxisTitle, this.axisLabelColor, this.axisLabelSize, this.axisTitleSize, this.dataLabelEnabled, this.dataLabelColor, this.dataLabelPosition, this.dataLabelUnits, this.dataLabelDecimals, this.dataLabelBackground, this.dataLabelBackgroundColor, this.dataLabelSize, this.dataLabelBold, this.dataLabelItalic, this.borderWidth, this.borderColor, this.fontFamily, this.fontSize, this.transparentBackground, this.useThemeColors, this.animate, this.duration{", " + ", ".join(extras) if extras else ""}];
 }}
 
 export class VisualSettings extends formattingSettings.Model {{
@@ -496,7 +530,7 @@ def make_visual_source(kind, label):
   private drawColumns(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],progress:number,colors:string[]):void {
     if (!values.length) return; const min=Math.min(0,...values.filter(Number.isFinite)); const max=Math.max(1,...values.filter(Number.isFinite));
     const slot=(w-70)/values.length;
-    for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i]))continue;const bw=Math.max(3,slot*.68);const bh=(values[i]-min)/(max-min)*(h-76)*progress;context.fillStyle=colors[i%colors.length];context.fillRect(50+i*slot+(slot-bw)/2,h-38-bh,bw,bh);if(this.settings.chart.showLabels.value)context.fillText(this.format(values[i]),50+i*slot+slot/2,h-42-bh);}
+    for(let i=0;i<values.length;i++){if(!Number.isFinite(values[i]))continue;const bw=Math.max(3,slot*.68);const bh=(values[i]-min)/(max-min)*(h-76)*progress;context.fillStyle=colors[i%colors.length];context.fillRect(50+i*slot+(slot-bw)/2,h-38-bh,bw,bh);if(this.settings.chart.showLabels.value){context.fillText(this.format(values[i]),50+i*slot+slot/2,h-42-bh);}}
   }
   private drawHorizontalBars(context:CanvasRenderingContext2D,w:number,h:number,categories:string[],values:number[],progress:number,colors:string[]):void {
     if (!values.length) return; const max=Math.max(1,...values.map(v=>Math.abs(v)).filter(Number.isFinite)); const slot=(h-60)/values.length;
@@ -567,6 +601,14 @@ def make_visual_source(kind, label):
     if(!values.length)return;const cx=w/2,cy=h/2,r=Math.max(30,Math.min(w,h)*.34),max=Math.max(1,...values),points=values.map((v,i)=>{const angle=-Math.PI/2+i*Math.PI*2/values.length,rr=r*Math.abs(v)/max*progress;return [cx+Math.cos(angle)*rr,cy+Math.sin(angle)*rr] as [number,number];});context.beginPath();points.forEach((p,i)=>i?context.lineTo(p[0],p[1]):context.moveTo(p[0],p[1]));context.closePath();if(this.settings.chart.radarFill?.value){context.globalAlpha=.45;context.fillStyle=colors[0];context.fill();context.globalAlpha=1;}context.strokeStyle=colors[0];context.stroke();
   }
 """
+    methods = methods.replace(
+        "this.settings.chart.showLabels.value",
+        "(this.settings.chart.showLabels.value || this.settings.chart.dataLabelEnabled?.value)",
+    )
+    methods = methods.replace(
+        "context.fillText(this.format(",
+        "context.fillStyle=this.settings.chart.dataLabelColor?.value.value||context.fillStyle;context.font=(this.settings.chart.dataLabelBold?.value?\"700 \":\"\")+ (this.settings.chart.dataLabelItalic?.value?\"italic \":\"\")+(this.settings.chart.dataLabelSize?.value||11)+\"px \"+(this.settings.chart.fontFamily?.value.value||\"Segoe UI\");context.fillText(this.format(",
+    )
     return f'''import powerbi from "powerbi-visuals-api";
 import {{ FormattingSettingsService }} from "powerbi-visuals-utils-formattingmodel";
 import {{ VisualSettings }} from "./settings";
@@ -640,7 +682,13 @@ export class Visual implements powerbi.extensibility.visual.IVisual {{
   }}
 
   private format(value:number):string {{
-    return new Intl.NumberFormat("pt-BR",{{maximumFractionDigits:2}}).format(value);
+    const decimals=Math.max(0,Math.min(10,this.settings.chart.dataLabelDecimals?.value||2));
+    const unit=String(this.settings.chart.dataLabelUnits?.value.value||"auto");
+    const absolute=Math.abs(value);
+    const selected=unit==="auto"?absolute>=1e9?"billions":absolute>=1e6?"millions":absolute>=1e3?"thousands":"none":unit;
+    const scales:Record<string,{{scale:number,suffix:string}}>={{none:{{scale:1,suffix:""}},thousands:{{scale:1e3,suffix:" mil"}},millions:{{scale:1e6,suffix:" mi"}},billions:{{scale:1e9,suffix:" bi"}}}};
+    const scale=scales[selected]||scales.none;
+    return new Intl.NumberFormat("pt-BR",{{minimumFractionDigits:decimals,maximumFractionDigits:decimals}}).format(value/scale.scale)+scale.suffix;
   }}
 
   private render = ():void => {{
@@ -649,13 +697,37 @@ export class Visual implements powerbi.extensibility.visual.IVisual {{
     const progress = animate ? Math.min(1,(performance.now()-this.started)/duration) : 1;
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
     const context=this.context;
-    context.clearRect(0,0,w,h);
-    context.fillStyle=this.settings.chart.background.value.value;
-    context.fillRect(0,0,w,h);
-    context.fillStyle=this.settings.chart.foreground.value.value;
-    context.font="600 15px Segoe UI";
-    context.textAlign="left";
-    context.fillText(this.settings.chart.title.value||"{label}",12,24);
+    const font=String(this.settings.chart.fontFamily?.value.value||"Segoe UI");
+    if(this.settings.chart.transparentBackground?.value) context.clearRect(0,0,w,h);
+    else {{ context.fillStyle=this.settings.chart.background.value.value; context.fillRect(0,0,w,h); }}
+    if((this.settings.chart.borderWidth?.value||0)>0){{
+      context.strokeStyle=this.settings.chart.borderColor?.value.value||"#cbd5e1";
+      context.lineWidth=this.settings.chart.borderWidth?.value||0;
+      context.strokeRect(context.lineWidth/2,context.lineWidth/2,w-context.lineWidth,h-context.lineWidth);
+    }}
+    if(this.settings.chart.showGrid?.value){{
+      context.strokeStyle=this.settings.chart.axisLabelColor?.value.value||"#94a3b8";
+      context.globalAlpha=.14; context.beginPath();
+      if(this.settings.chart.verticalGrid?.value) for(let i=1;i<5;i++){{context.moveTo(50+i*(w-70)/4,38);context.lineTo(50+i*(w-70)/4,h-38);}}
+      if(this.settings.chart.horizontalGrid?.value) for(let i=1;i<5;i++){{context.moveTo(50,h-38-i*(h-76)/4);context.lineTo(w-20,h-38-i*(h-76)/4);}}
+      context.stroke(); context.globalAlpha=1;
+    }}
+    if(this.settings.chart.showTitle?.value){{
+      const text=this.settings.chart.titleText?.value||this.settings.chart.title.value||"{label}";
+      const size=this.settings.chart.titleSize?.value||15;
+      const weight=this.settings.chart.titleBold?.value?"700":"400";
+      const style=this.settings.chart.titleItalic?.value?"italic ":"";
+      context.font=style+weight+" "+size+"px "+font;
+      context.fillStyle=this.settings.chart.titleColor?.value.value||"#17365d";
+      const alignment=this.settings.chart.titleAlignment?.value.value||"left";
+      context.textAlign=alignment==="center"?"center":alignment==="right"?"right":"left";
+      const x=alignment==="center"?w/2:alignment==="right"?w-12:12;
+      if(this.settings.chart.titleBackground?.value){{const mw=context.measureText(text).width;const bx=alignment==="center"?x-mw/2-5:alignment==="right"?x-mw-5:x-5;context.fillStyle=this.settings.chart.titleBackgroundColor?.value.value||"#e8eef5";context.fillRect(bx,5,mw+10,size+12);}}
+      context.fillStyle=this.settings.chart.titleColor?.value.value||"#17365d";
+      context.fillText(text,x,22);
+      if(this.settings.chart.titleUnderline?.value){{const mw=context.measureText(text).width;const bx=alignment==="center"?x-mw/2:alignment==="right"?x-mw:x;context.beginPath();context.moveTo(bx,26);context.lineTo(bx+mw,26);context.strokeStyle=context.fillStyle;context.stroke();}}
+      if(this.settings.chart.subtitle?.value){{context.font=(this.settings.chart.subtitleSize?.value||11)+"px "+font;context.fillStyle=this.settings.chart.axisLabelColor?.value.value||"#526579";context.fillText(this.settings.chart.subtitle.value,x,39);}}
+    }}
     const colors=["#075a8f","#2f6fed","#e5b72f","#2a9d8f","#e76f51","#26384a"];
     context.textAlign="center";
     {draw_method(kind)};
@@ -749,8 +821,47 @@ def generate():
         }
         chart_properties = {
             "title": {"displayName": "Titulo", "type": {"text": True}},
+            "showTitle": {"displayName": "Mostrar titulo", "type": {"bool": True}},
+            "titleText": {"displayName": "Texto do titulo", "type": {"text": True}},
+            "subtitle": {"displayName": "Subtitulo", "type": {"text": True}},
+            "titleAlignment": {"displayName": "Alinhamento do titulo", "type": {"text": True}},
+            "titleSize": {"displayName": "Tamanho do titulo", "type": {"numeric": True}},
+            "titleColor": {"displayName": "Cor do titulo", "type": {"fill": {"solid": {"color": True}}}},
+            "titleBold": {"displayName": "Titulo em negrito", "type": {"bool": True}},
+            "titleItalic": {"displayName": "Titulo em italico", "type": {"bool": True}},
+            "titleUnderline": {"displayName": "Titulo sublinhado", "type": {"bool": True}},
+            "titleBackground": {"displayName": "Fundo do titulo", "type": {"bool": True}},
+            "titleBackgroundColor": {"displayName": "Cor do fundo do titulo", "type": {"fill": {"solid": {"color": True}}}},
+            "subtitleSize": {"displayName": "Tamanho do subtitulo", "type": {"numeric": True}},
             "showLabels": {"displayName": "Rotulos", "type": {"bool": True}},
             "showLegend": {"displayName": "Legenda", "type": {"bool": True}},
+            "showGrid": {"displayName": "Linhas de grade", "type": {"bool": True}},
+            "horizontalGrid": {"displayName": "Linhas horizontais", "type": {"bool": True}},
+            "verticalGrid": {"displayName": "Linhas verticais", "type": {"bool": True}},
+            "showCategoryLabels": {"displayName": "Rotulos das categorias", "type": {"bool": True}},
+            "showValueLabels": {"displayName": "Rotulos dos eixos", "type": {"bool": True}},
+            "showMarkers": {"displayName": "Marcadores", "type": {"bool": True}},
+            "xAxisTitle": {"displayName": "Titulo do eixo X", "type": {"text": True}},
+            "yAxisTitle": {"displayName": "Titulo do eixo Y", "type": {"text": True}},
+            "axisLabelColor": {"displayName": "Cor dos rotulos dos eixos", "type": {"fill": {"solid": {"color": True}}}},
+            "axisLabelSize": {"displayName": "Tamanho dos rotulos dos eixos", "type": {"numeric": True}},
+            "axisTitleSize": {"displayName": "Tamanho dos titulos dos eixos", "type": {"numeric": True}},
+            "dataLabelEnabled": {"displayName": "Mostrar rotulos de dados", "type": {"bool": True}},
+            "dataLabelColor": {"displayName": "Cor dos rotulos", "type": {"fill": {"solid": {"color": True}}}},
+            "dataLabelPosition": {"displayName": "Posicao dos rotulos", "type": {"text": True}},
+            "dataLabelUnits": {"displayName": "Unidades dos rotulos", "type": {"text": True}},
+            "dataLabelDecimals": {"displayName": "Casas decimais dos rotulos", "type": {"numeric": True}},
+            "dataLabelBackground": {"displayName": "Fundo dos rotulos", "type": {"bool": True}},
+            "dataLabelBackgroundColor": {"displayName": "Cor do fundo dos rotulos", "type": {"fill": {"solid": {"color": True}}}},
+            "dataLabelSize": {"displayName": "Tamanho dos rotulos", "type": {"numeric": True}},
+            "dataLabelBold": {"displayName": "Rotulos em negrito", "type": {"bool": True}},
+            "dataLabelItalic": {"displayName": "Rotulos em italico", "type": {"bool": True}},
+            "borderWidth": {"displayName": "Espessura da borda", "type": {"numeric": True}},
+            "borderColor": {"displayName": "Cor da borda", "type": {"fill": {"solid": {"color": True}}}},
+            "fontFamily": {"displayName": "Familia da fonte", "type": {"text": True}},
+            "fontSize": {"displayName": "Tamanho da fonte", "type": {"numeric": True}},
+            "transparentBackground": {"displayName": "Fundo transparente", "type": {"bool": True}},
+            "useThemeColors": {"displayName": "Usar cores do tema", "type": {"bool": True}},
             "foreground": {"displayName": "Cor principal", "type": {"fill": {"solid": {"color": True}}}},
             "background": {"displayName": "Fundo", "type": {"fill": {"solid": {"color": True}}}},
             "animate": {"displayName": "Animar entrada", "type": {"bool": True}},

@@ -151,6 +151,7 @@ O pacote será gerado em `dist/`.
 - `visuals/individual/`: 21 pacotes independentes, um diretório por tipo de visual.
 - `scripts/generate_individual_visuals.py`: geração reproduzível dos pacotes individuais.
 - `scripts/validate-packages.mjs`: validação de manifests, capacidades, GUIDs e arquivos essenciais.
+- `docs/formatting-inventory.md`: auditoria propriedade por propriedade das formatações originais e específicas.
 
 ## 21 tipos independentes
 
