@@ -127,6 +127,7 @@ jobs:
 
   all-packages:
     name: Agrupar todos os visuais
+    if: ${{ always() }}
     needs:
       - legacy
       - families
@@ -139,6 +140,7 @@ jobs:
           pattern: "*-pbiviz"
           path: OmniVisual-Todos-os-Visuais
           merge-multiple: true
+        continue-on-error: true
       - name: Verificar quantidade de pacotes
         shell: bash
         run: |

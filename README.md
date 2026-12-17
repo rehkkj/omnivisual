@@ -110,6 +110,9 @@ Após o GitHub Actions concluir todos os jobs, baixe o artefato **`OmniVisual-To
 Esse artefato reúne o visual legado, as famílias e os 21 visuais individuais em uma única pasta
 para download. O arquivo original continua disponível em nome próprio apenas como artefato
 intermediário de cada job.
+O job agrupador usa `always()` e roda mesmo quando algum pacote individual falhar. Dessa forma,
+os `.pbiviz` que forem compilados continuam disponíveis em um único artefato; o usuário não
+precisa mesclar os downloads manualmente.
 
 O workflow instala as dependências, executa os testes e empacota o visual legado e cada workspace de visual especializado com `pbiviz package`.
 
