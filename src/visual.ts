@@ -287,9 +287,7 @@ export class Visual implements IVisual {
     const useThemeColors = this.settings.visualStyle.useThemeColors.value;
     this.themeColorForKey = (key) =>
       pal.isHighContrast ? pal.foreground.value : pal.getColor(key).value;
-    this.fg = useThemeColors
-      ? pal.foreground?.value || "#333"
-      : this.settings.visualStyle.textColor.value.value;
+    this.fg = this.settings.visualStyle.textColor.value.value || "#000000";
     this.bg = useThemeColors
       ? pal.background?.value || "#fff"
       : this.settings.visualStyle.background.value.value;
@@ -332,6 +330,8 @@ export class Visual implements IVisual {
       transparentBackground: this.settings.visualStyle.transparentBackground.value,
       animation: animate,
       progress,
+      animationEasing: String(this.settings.animation.easing.value.value),
+      animationStagger: Number(this.settings.animation.stagger.value),
       foreground: this.fg,
       themeColorForKey: this.themeColorForKey,
       useThemeColors: this.settings.visualStyle.useThemeColors.value,
@@ -343,15 +343,21 @@ export class Visual implements IVisual {
       lineWidth: Number(this.settings.visualStyle.lineWidth.value.value),
       lineStyle: String(this.settings.visualStyle.lineStyle.value.value),
       markerSize: Number(this.settings.visualStyle.markerSize.value.value),
+      markerShape: String(this.settings.lines.markerShape.value.value),
+      markerBorderWidth: Number(this.settings.lines.markerBorderWidth.value),
+      markerOpacity: Number(this.settings.lines.markerOpacity.value),
+      lineOpacity: Number(this.settings.lines.lineOpacity.value),
+      lineInterpolation: String(this.settings.lines.interpolation.value.value),
+      temporalComparison: String(this.settings.temporal.comparison.value.value),
+      temporalShowArrow: this.settings.temporal.showArrow.value,
+      temporalShowPercent: this.settings.temporal.showPercent.value,
       title: this.settings.display.title.value.trim() || this.defaultTitle(),
       subtitle: this.settings.display.subtitle.value,
       showTitle: this.settings.display.showTitle.value,
       showSubtitle: this.settings.display.showSubtitle.value,
       titleAlignment: String(this.settings.display.titleAlignment.value.value),
       titleSize: Number(this.settings.display.titleSize.value),
-      titleColor: this.settings.visualStyle.useThemeColors.value
-        ? this.fg
-        : this.settings.display.titleColor.value.value,
+      titleColor: this.settings.display.titleColor.value.value || "#000000",
       titleBold: this.settings.display.titleBold.value,
       titleItalic: this.settings.display.titleItalic.value,
       titleUnderline: this.settings.display.titleUnderline.value,
@@ -369,8 +375,16 @@ export class Visual implements IVisual {
       dataLabelFontSize: Number(this.settings.dataLabels.fontSize.value),
       dataLabelBold: this.settings.dataLabels.bold.value,
       dataLabelItalic: this.settings.dataLabels.italic.value,
+      dataLabelUnderline: this.settings.dataLabels.underline.value,
+      dataLabelRotation: Number(this.settings.dataLabels.rotation.value),
+      dataLabelOpacity: Number(this.settings.dataLabels.opacity.value),
+      dataLabelBackgroundOpacity: Number(this.settings.dataLabels.backgroundOpacity.value),
       barWidth: Number(this.settings.layout.barWidth.value),
       barSpacing: Number(this.settings.layout.barSpacing.value),
+      categorySpacing: Number(this.settings.layout.categorySpacing.value),
+      seriesSpacing: Number(this.settings.layout.seriesSpacing.value),
+      barOrientation: String(this.settings.layout.orientation.value.value),
+      barGrouping: String(this.settings.layout.grouping.value.value),
       selectionProgress,
       tableRowHeight: Number(this.settings.table.rowHeight.value),
       tableCategoryWidth: Number(this.settings.table.categoryWidth.value),
@@ -396,7 +410,20 @@ export class Visual implements IVisual {
       tableHeaderFontSize: Number(this.settings.table.headerFontSize.value),
       tableCategoryFontSize: Number(this.settings.table.categoryFontSize.value),
       tableSubcategoryFontSize: Number(this.settings.table.subcategoryFontSize.value),
+      tableShowGrandTotals: this.settings.table.showGrandTotals.value,
+      tableGrandTotalText: this.settings.table.grandTotalText.value,
+      tableSubtotalText: this.settings.table.subtotalText.value,
+      tableHierarchyIndent: Number(this.settings.table.hierarchyIndent.value),
+      tableTotalFontSize: Number(this.settings.table.totalFontSize.value),
       showLegend: this.settings.display.showLegend.value,
+      legendPosition: String(this.settings.legend.position.value.value),
+      legendAlignment: String(this.settings.legend.alignment.value.value),
+      legendFontSize: Number(this.settings.legend.fontSize.value),
+      legendTextColor: this.settings.legend.textColor.value.value,
+      legendBackground: this.settings.legend.background.value.value,
+      legendBackgroundOpacity: Number(this.settings.legend.backgroundOpacity.value),
+      legendItemSize: Number(this.settings.legend.itemSize.value),
+      legendColumns: Number(this.settings.legend.columns.value),
       showGrid: this.settings.display.showGrid.value,
       horizontalGrid: this.settings.display.horizontalGrid.value,
       verticalGrid: this.settings.display.verticalGrid.value,
@@ -417,9 +444,13 @@ export class Visual implements IVisual {
           : type === "scatter"
             ? this.model?.yMeasureName ?? ""
             : this.model?.measureName ?? ""),
-      axisLabelColor: this.settings.visualStyle.useThemeColors.value
-        ? this.fg
-        : this.settings.axes.labelColor.value.value,
+      showXAxis: this.settings.axes.showXAxis.value,
+      showXAxisValues: this.settings.axes.showXAxisValues.value,
+      showXAxisTitle: this.settings.axes.showXAxisTitle.value,
+      showYAxis: this.settings.axes.showYAxis.value,
+      showYAxisValues: this.settings.axes.showYAxisValues.value,
+      showYAxisTitle: this.settings.axes.showYAxisTitle.value,
+      axisLabelColor: this.settings.axes.labelColor.value.value || "#000000",
       axisLabelFontSize: Number(this.settings.axes.labelFontSize.value),
       categoryLabelRotation: String(this.settings.axes.categoryLabelRotation.value.value),
       axisTitleFontSize: Number(this.settings.axes.titleFontSize.value),
@@ -427,6 +458,12 @@ export class Visual implements IVisual {
       axisLabelItalic: this.settings.axes.labelItalic.value,
       axisTitleBold: this.settings.axes.titleBold.value,
       axisTitleItalic: this.settings.axes.titleItalic.value,
+      xFontFamily: String(this.settings.axes.xFontFamily.value.value),
+      yFontFamily: String(this.settings.axes.yFontFamily.value.value),
+      xAlignment: String(this.settings.axes.xAlignment.value.value),
+      yAlignment: String(this.settings.axes.yAlignment.value.value),
+      xSpacing: Number(this.settings.axes.xSpacing.value),
+      ySpacing: Number(this.settings.axes.ySpacing.value),
       pieLabelMode: String(this.settings.pie.labelMode.value.value),
       pieHoleSize: Number(this.settings.pie.holeSize.value),
       pieLegendPosition: String(this.settings.pie.legendPosition.value.value),
@@ -708,6 +745,15 @@ export class Visual implements IVisual {
           displayName: category,
           value: this.fmt(v),
         }];
+      for (const tooltipLevel of this.model.tooltipLevels) {
+        const tooltipValue = tooltipLevel.values[idx];
+        if (tooltipValue !== undefined && tooltipValue !== null) {
+          dataItems.push({
+            displayName: String(tooltipLevel.source.displayName ?? "Campo adicional"),
+            value: String(tooltipValue),
+          });
+        }
+      }
       const highlighted = this.model.highlights?.[idx];
       if (highlighted !== undefined && Number.isFinite(highlighted)) {
         dataItems.push({ displayName: "Valor destacado", value: this.fmt(highlighted) });

@@ -39,6 +39,16 @@
       "name": "target",
       "displayName": "Meta",
       "kind": "Measure"
+    },
+    {
+      "name": "wkt",
+      "displayName": "Geometria WKT",
+      "kind": "Grouping"
+    },
+    {
+      "name": "tooltip",
+      "displayName": "Campos adicionais de dica de ferramenta",
+      "kind": "Grouping"
     }
   ],
   "dataViewMappings": [
@@ -54,6 +64,16 @@
             {
               "for": {
                 "in": "subcategory"
+              }
+            },
+            {
+              "for": {
+                "in": "wkt"
+              }
+            },
+            {
+              "for": {
+                "in": "tooltip"
               }
             }
           ],
@@ -609,12 +629,29 @@
           "type": {
             "bool": true
           }
-        }
+        },
+        "showGrandTotals": { "displayName": "Mostrar totais gerais", "type": { "bool": true } },
+        "grandTotalText": { "displayName": "Texto do total geral", "type": { "text": true } },
+        "subtotalText": { "displayName": "Texto dos subtotais", "type": { "text": true } },
+        "hierarchyIndent": { "displayName": "Recuo da hierarquia", "type": { "integer": true } },
+        "totalFontSize": { "displayName": "Tamanho dos totais", "type": { "integer": true } }
       }
     },
     "axes": {
       "displayName": "Eixos X e Y",
       "properties": {
+        "showXAxis": {
+          "displayName": "Mostrar eixo X",
+          "type": { "bool": true }
+        },
+        "showXAxisValues": {
+          "displayName": "Mostrar valores do eixo X",
+          "type": { "bool": true }
+        },
+        "showXAxisTitle": {
+          "displayName": "Mostrar título do eixo X",
+          "type": { "bool": true }
+        },
         "xAxisTitle": {
           "displayName": "Título do eixo X",
           "type": {
@@ -626,6 +663,18 @@
           "type": {
             "text": true
           }
+        },
+        "showYAxis": {
+          "displayName": "Mostrar eixo Y",
+          "type": { "bool": true }
+        },
+        "showYAxisValues": {
+          "displayName": "Mostrar valores do eixo Y",
+          "type": { "bool": true }
+        },
+        "showYAxisTitle": {
+          "displayName": "Mostrar título do eixo Y",
+          "type": { "bool": true }
         },
         "labelColor": {
           "displayName": "Cor dos rótulos dos eixos",
@@ -678,7 +727,13 @@
           "type": {
             "bool": true
           }
-        }
+        },
+        "xFontFamily": { "displayName": "Fonte do eixo X", "type": { "text": true } },
+        "yFontFamily": { "displayName": "Fonte do eixo Y", "type": { "text": true } },
+        "xAlignment": { "displayName": "Alinhamento do eixo X", "type": { "text": true } },
+        "yAlignment": { "displayName": "Alinhamento do eixo Y", "type": { "text": true } },
+        "xSpacing": { "displayName": "Espaçamento do eixo X", "type": { "integer": true } },
+        "ySpacing": { "displayName": "Espaçamento do eixo Y", "type": { "integer": true } }
       }
     },
     "pie": {
@@ -790,7 +845,54 @@
           "type": {
             "bool": true
           }
-        }
+        },
+        "underline": { "displayName": "Sublinhado", "type": { "bool": true } },
+        "rotation": { "displayName": "Rotação", "type": { "integer": true } },
+        "opacity": { "displayName": "Opacidade do texto", "type": { "integer": true } },
+        "backgroundOpacity": { "displayName": "Opacidade do fundo", "type": { "integer": true } }
+      }
+    },
+    "legend": {
+      "displayName": "Legenda",
+      "properties": {
+        "position": { "displayName": "Posição", "type": { "text": true } },
+        "alignment": { "displayName": "Alinhamento", "type": { "text": true } },
+        "fontSize": { "displayName": "Tamanho do texto", "type": { "integer": true } },
+        "textColor": { "displayName": "Cor do texto", "type": { "fill": { "solid": { "color": true } } } },
+        "background": { "displayName": "Fundo", "type": { "fill": { "solid": { "color": true } } } },
+        "backgroundOpacity": { "displayName": "Opacidade do fundo", "type": { "integer": true } },
+        "itemSize": { "displayName": "Tamanho dos itens", "type": { "integer": true } },
+        "columns": { "displayName": "Quantidade de colunas", "type": { "integer": true } }
+      }
+    },
+    "tooltips": {
+      "displayName": "Dicas de ferramenta",
+      "properties": {
+        "title": { "displayName": "Título personalizado", "type": { "text": true } },
+        "textColor": { "displayName": "Cor do texto", "type": { "fill": { "solid": { "color": true } } } },
+        "background": { "displayName": "Fundo", "type": { "fill": { "solid": { "color": true } } } },
+        "fontSize": { "displayName": "Tamanho do texto", "type": { "integer": true } },
+        "decimalPlaces": { "displayName": "Casas decimais", "type": { "integer": true } }
+      }
+    },
+    "temporal": {
+      "displayName": "Comparações temporais",
+      "properties": {
+        "comparison": { "displayName": "Comparar com", "type": { "text": true } },
+        "showArrow": { "displayName": "Exibir indicador de tendência", "type": { "bool": true } },
+        "showPercent": { "displayName": "Exibir variação percentual", "type": { "bool": true } },
+        "positiveColor": { "displayName": "Cor positiva", "type": { "fill": { "solid": { "color": true } } } },
+        "negativeColor": { "displayName": "Cor negativa", "type": { "fill": { "solid": { "color": true } } } }
+      }
+    },
+    "lines": {
+      "displayName": "Linhas e marcadores",
+      "properties": {
+        "markerShape": { "displayName": "Formato do marcador", "type": { "text": true } },
+        "markerBorderWidth": { "displayName": "Espessura da borda do marcador", "type": { "integer": true } },
+        "markerOpacity": { "displayName": "Opacidade do marcador", "type": { "integer": true } },
+        "lineOpacity": { "displayName": "Opacidade da linha", "type": { "integer": true } },
+        "interpolation": { "displayName": "Interpolação", "type": { "text": true } }
       }
     },
     "layout": {
@@ -813,7 +915,11 @@
           "type": {
             "bool": true
           }
-        }
+        },
+        "categorySpacing": { "displayName": "Espaçamento entre categorias", "type": { "integer": true } },
+        "seriesSpacing": { "displayName": "Espaçamento entre séries", "type": { "integer": true } },
+        "orientation": { "displayName": "Orientação", "type": { "text": true } },
+        "grouping": { "displayName": "Agrupamento", "type": { "text": true } }
       }
     },
     "animation": {
@@ -836,7 +942,9 @@
           "type": {
             "integer": true
           }
-        }
+        },
+        "easing": { "displayName": "Curva de movimento", "type": { "text": true } },
+        "stagger": { "displayName": "Intervalo entre séries", "type": { "integer": true } }
       }
     }
   },
@@ -852,7 +960,9 @@
       "yMeasure",
       "latitude",
       "longitude",
-      "target"
+      "target",
+      "wkt",
+      "tooltip"
     ]
   },
   "privileges": []

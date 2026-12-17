@@ -7,6 +7,11 @@ export interface Model {
   category: DataViewCategoryColumn | null;
   categoryLevels: DataViewCategoryColumn[];
   subcategory: DataViewCategoryColumn | null;
+  subcategoryLevels: DataViewCategoryColumn[];
+  hierarchyLevels: DataViewCategoryColumn[];
+  tooltipLevels: DataViewCategoryColumn[];
+  measureColumns: DataViewValueColumn[];
+  wkt: DataViewCategoryColumn | null;
   values: Float64Array;
   highlights: Float64Array | null;
   measureName: string;
@@ -18,6 +23,7 @@ export interface Model {
   latitude: Float64Array | null;
   longitude: Float64Array | null;
   targetValues: Float64Array | null;
+  wktValues: powerbi.PrimitiveValue[] | null;
   rowCount: number;
 }
 
@@ -69,7 +75,16 @@ export function buildModel(dv: DataView | undefined): Model | null {
     ? matchingCategoryLevels
     : category ? [category] : [];
   const subcategory = findCategory(categories, "subcategory");
+  const subcategoryLevels = categories.filter((column) => column.source.roles?.subcategory);
+  const wkt = findCategory(categories, "wkt");
+  const tooltipLevels = categories.filter((column) => column.source.roles?.tooltip);
+  const hierarchyLevels = [...categoryLevels, ...subcategoryLevels.filter((column) =>
+    !categoryLevels.includes(column),
+  )];
   const measure = findValueColumn(valueColumns, "measure") ?? valueColumns[0] ?? null;
+  const measureColumns = Array.from(valueColumns).filter((column) =>
+    column.source.roles?.measure,
+  );
   const xColumn = findValueColumn(valueColumns, "xMeasure");
   const yColumn = findValueColumn(valueColumns, "yMeasure");
   const xValues = toNumbers(xColumn);
@@ -83,6 +98,11 @@ export function buildModel(dv: DataView | undefined): Model | null {
     category,
     categoryLevels,
     subcategory,
+    subcategoryLevels,
+    hierarchyLevels,
+    tooltipLevels,
+    measureColumns,
+    wkt,
     values: outputValues,
     highlights: toNumbersFromValues(valueColumn.highlights),
     measureName: String(valueColumn.source.displayName ?? ""),
@@ -94,6 +114,7 @@ export function buildModel(dv: DataView | undefined): Model | null {
     latitude: toNumbers(findValueColumn(valueColumns, "latitude")),
     longitude: toNumbers(findValueColumn(valueColumns, "longitude")),
     targetValues: toNumbers(findValueColumn(valueColumns, "target")),
+    wktValues: wkt?.values ?? null,
     rowCount: outputValues.length,
   };
 }

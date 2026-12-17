@@ -3,6 +3,7 @@ import { calculateHistogram } from "../data/histogram";
 import { minMax, reduceExtremes, Reduced } from "../data/reduce";
 import { VisualType, getVisualOption } from "./VisualCatalog";
 import { Layout } from "./BarRenderer";
+import { parseWkt, WktGeometry, WktPoint } from "../data/wkt";
 
 export interface CanvasVisualOptions {
   type: VisualType;
@@ -44,6 +45,18 @@ export interface CanvasVisualOptions {
   showMarkers: boolean;
   xAxisTitle: string;
   yAxisTitle: string;
+  showXAxis: boolean;
+  showXAxisValues: boolean;
+  showXAxisTitle: boolean;
+  showYAxis: boolean;
+  showYAxisValues: boolean;
+  showYAxisTitle: boolean;
+  xFontFamily: string;
+  yFontFamily: string;
+  xAlignment: string;
+  yAlignment: string;
+  xSpacing: number;
+  ySpacing: number;
   axisLabelColor: string;
   axisLabelFontSize: number;
   categoryLabelRotation: string;
@@ -75,8 +88,16 @@ export interface CanvasVisualOptions {
   dataLabelFontSize: number;
   dataLabelBold: boolean;
   dataLabelItalic: boolean;
+  dataLabelUnderline?: boolean;
+  dataLabelRotation?: number;
+  dataLabelOpacity?: number;
+  dataLabelBackgroundOpacity?: number;
   barWidth: number;
   barSpacing: number;
+  categorySpacing?: number;
+  seriesSpacing?: number;
+  barOrientation?: string;
+  barGrouping?: string;
   selectionProgress: number;
   tableRowHeight: number;
   tableCategoryWidth: number;
@@ -102,12 +123,35 @@ export interface CanvasVisualOptions {
   tableHeaderFontSize: number;
   tableCategoryFontSize: number;
   tableSubcategoryFontSize: number;
+  tableShowGrandTotals?: boolean;
+  tableGrandTotalText?: string;
+  tableSubtotalText?: string;
+  tableHierarchyIndent?: number;
+  tableTotalFontSize?: number;
+  markerShape?: string;
+  markerBorderWidth?: number;
+  markerOpacity?: number;
+  lineOpacity?: number;
+  lineInterpolation?: string;
+  legendPosition?: string;
+  legendAlignment?: string;
+  legendFontSize?: number;
+  legendTextColor?: string;
+  legendBackground?: string;
+  legendBackgroundOpacity?: number;
+  legendItemSize?: number;
+  legendColumns?: number;
+  temporalComparison?: string;
+  temporalShowArrow?: boolean;
+  temporalShowPercent?: boolean;
   labelOf: (index: number) => string;
   debugLines: string[] | null;
   animation: boolean;
   fontFamily: string;
   fontSize: number;
   progress: number;
+  animationEasing?: string;
+  animationStagger?: number;
 }
 
 export interface CanvasVisualLayout extends Layout {
@@ -131,6 +175,7 @@ interface MatrixTableRow {
   value: number;
   groupKey: string;
   isGroup: boolean;
+  depth: number;
 }
 
 const MAX_DRAWN_POINTS = 1400;
@@ -155,6 +200,8 @@ export class CanvasVisualRenderer {
   private reducedBuckets = -1;
   private reduced: Reduced | null = null;
   private tableOffset = 0;
+  private plotBottomOverride: number | null = null;
+  private plotLeftOverride: number | null = null;
   private matrixCollapsed = new Set<string>();
   private matrixGroupKeys = new Set<string>();
   private matrixExpanded = true;
@@ -166,6 +213,7 @@ export class CanvasVisualRenderer {
   private tableSortIndices: Int32Array | null = null;
 
   private get plotLeft(): number {
+    if (this.plotLeftOverride !== null) return this.plotLeftOverride;
     const desired = this.width < 300
       ? Math.min(40, this.width * 0.15)
       : Math.min(96, Math.max(64, this.width * 0.2));
@@ -177,6 +225,7 @@ export class CanvasVisualRenderer {
   }
 
   private get plotBottom(): number {
+    if (this.plotBottomOverride !== null) return this.plotBottomOverride;
     const base = Math.min(this.height < 150 ? 18 : 32, Math.max(6, this.height * 0.12));
     return this.categoryLabelRotation === 0
       ? base
@@ -261,6 +310,12 @@ export class CanvasVisualRenderer {
     const hasSubtitle = options.showSubtitle && options.subtitle.trim().length > 0;
     this.topInset = hasTitle ? (hasSubtitle && this.height >= 120 ? 56 : 36) : 24;
     if (this.height < 100) this.topInset = Math.min(this.topInset, Math.max(8, this.height * 0.18));
+    this.plotBottomOverride = options.showXAxis
+      ? (options.showXAxisTitle ? options.axisTitleFontSize + 22 : options.showXAxisValues ? options.axisLabelFontSize + 12 : 8)
+      : 8;
+    this.plotLeftOverride = options.showYAxis
+      ? (options.showYAxisTitle ? options.axisTitleFontSize + 30 : options.showYAxisValues ? options.axisLabelFontSize + 18 : 8)
+      : 8;
     this.tableHeaderVisible =
       (options.type === "table" || options.type === "matrix" || options.type === "ranking") &&
       options.tableShowHeader &&
@@ -359,6 +414,7 @@ export class CanvasVisualRenderer {
         this.drawSelectionIndicator(model, options, result.layout);
       }
     }
+    if (options.showLegend && model) this.drawGenericLegend(model, options);
     this.drawTitle(options);
     this.drawBorder(options);
     this.drawDebug(options);
@@ -900,7 +956,7 @@ export class CanvasVisualRenderer {
         ? options.themeColorForKey(`${model.measureName || "Default"} (destaque)`)
         : options.gradientEnd
       : options.fill;
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = (options.lineOpacity ?? 100) / 100;
     ctx.beginPath();
     let hasLinePoint = false;
     for (let i = 0; i < count; i++) {
@@ -933,9 +989,7 @@ export class CanvasVisualRenderer {
         if (!Number.isFinite(value)) continue;
         const x = this.plotLeft + (reduced.count <= 1 ? plotWidth / 2 : (i * plotWidth) / (reduced.count - 1));
         const y = this.valueY(value, min, max, plotHeight);
-        ctx.beginPath();
-        ctx.arc(x, y, options.markerSize, 0, Math.PI * 2);
-        ctx.fill();
+        this.drawPoint(x, y, options, reduced.index[i], false, undefined, 1);
       }
     }
     if (options.selected.size > 0) {
@@ -1033,6 +1087,108 @@ export class CanvasVisualRenderer {
     };
   }
 
+  private drawWktGeometries(
+    model: Model,
+    options: CanvasVisualOptions,
+    plotWidth: number,
+    plotHeight: number,
+  ): { layout: CanvasVisualLayout; drawn: number } {
+    this.drawWorldGrid(options, plotWidth, plotHeight);
+    const ctx = this.ctx;
+    let drawn = 0;
+    let invalid = 0;
+    const project = (point: WktPoint): [number, number] => [
+      this.plotLeft + ((point.x + 180) / 360) * plotWidth,
+      this.topInset + ((90 - point.y) / 180) * plotHeight,
+    ];
+    const tracePoints = (points: WktPoint[], close: boolean): void => {
+      if (points.length === 0) return;
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        const [x, y] = project(point);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      if (close) ctx.closePath();
+    };
+    const trace = (geometry: WktGeometry): void => {
+      if (geometry.type === "Point") {
+        const [x, y] = project(geometry.coordinates);
+        this.drawPoint(x, y, options, drawn, options.hasHighlights, null, this.progress(options));
+      } else if (geometry.type === "MultiPoint") {
+        geometry.coordinates.forEach((point) => {
+          const [x, y] = project(point);
+          this.drawPoint(x, y, options, drawn, options.hasHighlights, null, this.progress(options));
+        });
+      } else if (geometry.type === "LineString") {
+        tracePoints(geometry.coordinates, false);
+        ctx.stroke();
+      } else if (geometry.type === "MultiLineString") {
+        geometry.coordinates.forEach((line) => {
+          tracePoints(line, false);
+          ctx.stroke();
+        });
+      } else if (geometry.type === "Polygon") {
+        geometry.coordinates.forEach((ring, ringIndex) => {
+          tracePoints(ring, true);
+          if (ringIndex === 0) ctx.fill();
+          ctx.stroke();
+        });
+      } else if (geometry.type === "MultiPolygon") {
+        geometry.coordinates.forEach((polygon) => {
+          polygon.forEach((ring, ringIndex) => {
+            tracePoints(ring, true);
+            if (ringIndex === 0) ctx.fill();
+            ctx.stroke();
+          });
+        });
+      } else if (geometry.type === "GeometryCollection") {
+        geometry.geometries.forEach((nested) => trace(nested));
+      }
+    };
+    ctx.strokeStyle = options.borderColor;
+    ctx.lineWidth = Math.max(1, options.borderWidth);
+    ctx.fillStyle = options.fill;
+    ctx.globalAlpha = 0.72;
+    for (let index = 0; index < model.rowCount; index++) {
+      const result = parseWkt(model.wktValues?.[index]);
+      if (!result.geometry) {
+        invalid++;
+        continue;
+      }
+      trace(result.geometry);
+      drawn++;
+    }
+    ctx.globalAlpha = 1;
+    if (options.showInfo) {
+      ctx.fillStyle = options.foreground;
+      ctx.textAlign = "right";
+      ctx.globalAlpha = 0.7;
+      ctx.fillText(
+        invalid > 0 ? `${drawn} geometrias válidas • ${invalid} inválidas` : `${drawn} geometrias WKT`,
+        this.width - this.plotRight,
+        this.height - 10,
+      );
+      ctx.globalAlpha = 1;
+    }
+    return {
+      layout: {
+        ...this.emptyLayout(),
+        mode: "point",
+        left: this.plotLeft,
+        top: this.topInset,
+        plotW: plotWidth,
+        plotH: plotHeight,
+        count: drawn,
+        slot: 1,
+        index: Int32Array.from(Array.from({ length: drawn }, (_, index) => index)),
+        total: model.rowCount,
+        reduced: drawn < model.rowCount,
+      },
+      drawn,
+    };
+  }
+
   private drawPoints(
     model: Model,
     options: CanvasVisualOptions,
@@ -1040,6 +1196,9 @@ export class CanvasVisualRenderer {
     plotHeight: number,
     map: boolean,
   ): { layout: CanvasVisualLayout; drawn: number } {
+    if (map && model.wkt && model.wktValues) {
+      return this.drawWktGeometries(model, options, plotWidth, plotHeight);
+    }
     const horizontalValues = map ? model.longitude : model.xValues;
     const verticalValues = map ? model.latitude : model.yValues;
     if (!horizontalValues || !verticalValues) return this.drawGuide(model, options);
@@ -1303,7 +1462,7 @@ export class CanvasVisualRenderer {
       const label = matrixRow
         ? matrixRow.isGroup
           ? `${options.tableShowSubcategories ? `${this.matrixCollapsed.has(matrixRow.groupKey) ? "▸" : "▾"}  ` : ""}${category}`
-          : `    ${subcategory}`
+          : `${" ".repeat(Math.max(0, Math.floor((options.tableHierarchyIndent ?? 16) / 4) * matrixRow.depth))}${category}`
         : `${rankPrefix}${subcategory ? `${category}  ›  ${subcategory}` : category}`;
       if (options.showCategoryLabels) {
         ctx.fillStyle = isGroup
@@ -1312,7 +1471,7 @@ export class CanvasVisualRenderer {
             ? options.tableSubcategoryTextColor
             : options.tableCategoryTextColor;
         ctx.font = `${isGroup ? "600 " : ""}${Math.min(
-          isGroup ? options.tableCategoryFontSize : matrixRow ? options.tableSubcategoryFontSize : options.tableCategoryFontSize,
+          isGroup ? (options.tableTotalFontSize ?? options.tableCategoryFontSize) : matrixRow ? options.tableSubcategoryFontSize : options.tableCategoryFontSize,
           this.rowHeight * 0.62,
         )}px ${options.fontFamily}`;
         ctx.fillText(
@@ -1442,7 +1601,10 @@ export class CanvasVisualRenderer {
   }
 
   private buildMatrixRows(model: Model, options: CanvasVisualOptions): MatrixTableRow[] {
-    if (!model.category || !model.subcategory) {
+    const levels = model.hierarchyLevels.length > 0
+      ? model.hierarchyLevels
+      : model.category ? [model.category] : [];
+    if (levels.length === 0) {
       this.matrixGroupKeys.clear();
       return Array.from(this.getTableSortIndices(model, options), (index) => ({
         index,
@@ -1451,80 +1613,98 @@ export class CanvasVisualRenderer {
         value: model.values[index],
         groupKey: "",
         isGroup: false,
+        depth: 0,
       }));
     }
-    const groups = new Map<string, {
+    interface HierarchyNode {
       key: string;
-      category: string;
+      label: string;
+      depth: number;
       indices: number[];
       value: number;
-    }>();
-    for (let index = 0; index < model.rowCount; index++) {
-      const rawCategory = model.category.values[index];
-      const category = String(rawCategory ?? "");
-      const key = `${typeof rawCategory}:${category}`;
-      let group = groups.get(key);
-      if (!group) {
-        group = { key, category, indices: [], value: 0 };
-        groups.set(key, group);
-      }
-      group.indices.push(index);
-      if (Number.isFinite(model.values[index])) group.value += model.values[index];
+      children: Map<string, HierarchyNode>;
+      firstIndex: number;
     }
-    const currentKeys = new Set(Array.from(groups.keys()));
+    const root = new Map<string, HierarchyNode>();
+    for (let index = 0; index < model.rowCount; index++) {
+      let parent = root;
+      let parentKey = "";
+      for (let depth = 0; depth < levels.length; depth++) {
+        const raw = levels[depth].values[index];
+        const label = String(raw ?? "");
+        parentKey = `${parentKey}/${depth}:${typeof raw}:${label}`;
+        let node = parent.get(parentKey);
+        if (!node) {
+          node = {
+            key: parentKey,
+            label,
+            depth,
+            indices: [],
+            value: 0,
+            children: new Map(),
+            firstIndex: index,
+          };
+          parent.set(parentKey, node);
+        }
+        node.indices.push(index);
+        if (Number.isFinite(model.values[index])) node.value += model.values[index];
+        parent = node.children;
+      }
+    }
+    const currentKeys = new Set<string>();
+    const descending = options.tableSortOrder === "descending";
+    const direction = descending ? -1 : 1;
+    const compareNodes = (left: HierarchyNode, right: HierarchyNode): number => {
+      if (options.tableSortBy === "value") {
+        if (left.value !== right.value) return (left.value < right.value ? -1 : 1) * direction;
+      }
+      return left.label.localeCompare(right.label) * direction;
+    };
+    const rows: MatrixTableRow[] = [];
+    const walk = (nodes: Map<string, HierarchyNode>, depth: number): void => {
+      const sorted = Array.from(nodes.values()).sort(compareNodes);
+      for (const node of sorted) {
+        currentKeys.add(node.key);
+        const isLeaf = depth === levels.length - 1;
+        rows.push({
+          index: node.firstIndex,
+          category: node.label,
+          subcategory: "",
+          value: node.value,
+          groupKey: node.key,
+          isGroup: !isLeaf,
+          depth: node.depth,
+        });
+        if (!options.tableShowSubcategories) continue;
+        if (!isLeaf && options.tableShowSubcategories && !this.matrixCollapsed.has(node.key)) {
+          walk(node.children, depth + 1);
+        }
+        if (isLeaf && !options.tableShowSubcategories) {
+          continue;
+        }
+      }
+    };
+    walk(root, 0);
+    if (options.tableShowGrandTotals) {
+      let grandTotal = 0;
+      for (let index = 0; index < model.rowCount; index++) {
+        if (Number.isFinite(model.values[index])) grandTotal += model.values[index];
+      }
+      rows.push({
+        index: 0,
+        category: options.tableGrandTotalText?.trim() || "Total",
+        subcategory: "",
+        value: grandTotal,
+        groupKey: "__grand_total__",
+        isGroup: true,
+        depth: 0,
+      });
+    }
     this.matrixGroupKeys = currentKeys;
     this.matrixCollapsed.forEach((key) => {
       if (!currentKeys.has(key)) this.matrixCollapsed.delete(key);
     });
     this.matrixExpanded = this.matrixCollapsed.size === 0;
-    const sortBy = options.tableSortBy === "auto"
-      ? options.type === "ranking" ? "value" : "category"
-      : options.tableSortBy;
-    const descending = options.tableSortOrder === "descending" ||
-      (options.tableSortOrder === "auto" && options.type === "ranking");
-    const direction = descending ? -1 : 1;
-    const compare = (left: number, right: number): number => {
-      if (sortBy === "value") {
-        const leftValue = Number.isFinite(model.values[left]) ? model.values[left] : -Infinity;
-        const rightValue = Number.isFinite(model.values[right]) ? model.values[right] : -Infinity;
-        if (leftValue === rightValue) return left - right;
-        return (leftValue < rightValue ? -1 : 1) * direction;
-      }
-      const comparison = String(model.subcategory?.values[left] ?? "").localeCompare(
-        String(model.subcategory?.values[right] ?? ""),
-      );
-      return comparison === 0 ? left - right : comparison * direction;
-    };
-    const sortedGroups = Array.from(groups.values()).sort((left, right) => {
-      if (sortBy === "value") {
-        if (left.value === right.value) return left.category.localeCompare(right.category);
-        return (left.value < right.value ? -1 : 1) * direction;
-      }
-      return left.category.localeCompare(right.category) * direction;
-    });
-    const rows: MatrixTableRow[] = [];
-    for (const group of sortedGroups) {
-      rows.push({
-        index: group.indices[0],
-        category: group.category,
-        subcategory: "",
-        value: group.value,
-        groupKey: group.key,
-        isGroup: true,
-      });
-      if (!options.tableShowSubcategories || this.matrixCollapsed.has(group.key)) continue;
-      group.indices.sort(compare);
-      for (const index of group.indices) {
-        rows.push({
-          index,
-          category: group.category,
-          subcategory: String(model.subcategory.values[index] ?? ""),
-          value: model.values[index],
-          groupKey: group.key,
-          isGroup: false,
-        });
-      }
-    }
     return rows;
   }
 
@@ -2276,6 +2456,10 @@ export class CanvasVisualRenderer {
     const ctx = this.ctx;
     ctx.strokeStyle = options.foreground;
     ctx.fillStyle = options.axisLabelColor;
+    const showXValues = options.showXAxis && options.showXAxisValues;
+    const showYValues = options.showYAxis && options.showYAxisValues;
+    const showXTitle = options.showXAxis && options.showXAxisTitle;
+    const showYTitle = options.showYAxis && options.showYAxisTitle;
     if (options.showGrid && (options.horizontalGrid || options.verticalGrid)) {
       ctx.globalAlpha = 0.14;
       ctx.beginPath();
@@ -2303,6 +2487,7 @@ export class CanvasVisualRenderer {
         const maxLabelWidth = horizontal ? Math.max(1, plotWidth / 4) : Math.max(1, this.plotLeft - 12);
         const text = this.fitText(this.formatAxisValue(value), maxLabelWidth);
         if (horizontal) {
+          if (!showXValues) continue;
           const halfLabelWidth = ctx.measureText(text).width / 2;
           const position = this.plotLeft + (plotWidth * tick) / 4;
           const boundedPosition = Math.max(
@@ -2311,11 +2496,12 @@ export class CanvasVisualRenderer {
           );
           ctx.fillText(text, boundedPosition, this.height - (options.xAxisTitle.trim() ? 20 : 10));
         } else {
+          if (!showYValues) continue;
           ctx.fillText(text, Math.max(1, this.plotLeft - 8), this.topInset + plotHeight - (plotHeight * tick) / 4);
         }
       }
     }
-    if (options.xAxisTitle.trim()) {
+    if (showXTitle && options.xAxisTitle.trim()) {
       ctx.globalAlpha = 1;
       ctx.fillStyle = options.axisLabelColor;
       ctx.font = `${options.axisTitleItalic ? "italic " : ""}${options.axisTitleBold ? "700 " : "400 "}${options.axisTitleFontSize}px ${options.fontFamily}`;
@@ -2326,7 +2512,7 @@ export class CanvasVisualRenderer {
         this.height - options.axisTitleFontSize / 2 - 2,
       );
     }
-    if (options.yAxisTitle.trim()) {
+    if (showYTitle && options.yAxisTitle.trim()) {
       ctx.save();
       ctx.globalAlpha = 1;
       ctx.fillStyle = options.axisLabelColor;
@@ -2353,7 +2539,16 @@ export class CanvasVisualRenderer {
     horizontal: boolean,
   ): void {
     const ctx = this.ctx;
-    if (!options.showCategoryLabels || !model.category || (horizontal && slot < 14) || this.height < 90) return;
+    if (
+      !options.showCategoryLabels ||
+      (!options.showXAxis && !horizontal) ||
+      (!options.showYAxis && horizontal) ||
+      (!options.showXAxisValues && !horizontal) ||
+      (!options.showYAxisValues && horizontal) ||
+      !model.category ||
+      (horizontal && slot < 14) ||
+      this.height < 90
+    ) return;
     const step = Math.max(1, Math.ceil((this.categoryLabelRotation === 0 ? 70 : 36) / slot));
     const maxChars = horizontal
       ? Math.max(2, Math.min(24, Math.floor((this.plotLeft - 12) / Math.max(1, options.axisLabelFontSize * 0.58))))
@@ -2436,6 +2631,7 @@ export class CanvasVisualRenderer {
   ): void {
     const ctx = this.ctx;
     ctx.save();
+    ctx.globalAlpha = Math.max(0.1, Math.min(1, (options.dataLabelOpacity ?? 100) / 100));
     ctx.font = `${options.dataLabelItalic ? "italic " : ""}${options.dataLabelBold ? "700 " : "400 "}${options.dataLabelFontSize}px ${options.fontFamily}`;
     ctx.textBaseline = "middle";
     const measuredWidth = ctx.measureText(text).width;
@@ -2478,10 +2674,24 @@ export class CanvasVisualRenderer {
           ? boundedX - boundedLabelWidth / 2 - padding
           : boundedX - padding;
       ctx.fillStyle = options.dataLabelBackground;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, (options.dataLabelBackgroundOpacity ?? 100) / 100));
       ctx.fillRect(left, y - options.dataLabelFontSize / 2 - 2, boundedLabelWidth + padding * 2, options.dataLabelFontSize + 4);
+      ctx.restore();
     }
     ctx.fillStyle = options.dataLabelColor;
-    ctx.fillText(fittedText, boundedX, y);
+    ctx.translate(boundedX, y);
+    ctx.rotate(((options.dataLabelRotation ?? 0) * Math.PI) / 180);
+    ctx.textAlign = boundedAlign;
+    ctx.fillText(fittedText, 0, 0);
+    if (options.dataLabelUnderline) {
+      ctx.strokeStyle = options.dataLabelColor;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-boundedLabelWidth / 2, options.dataLabelFontSize / 2);
+      ctx.lineTo(boundedLabelWidth / 2, options.dataLabelFontSize / 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -2541,9 +2751,43 @@ export class CanvasVisualRenderer {
       ? isHighlighted ? 0.12 + 0.83 * options.selectionProgress : 0.12
       : options.selected.size > 0 ? isSelected ? options.selectionProgress : 0.16 : 0.78);
     ctx.fillStyle = isSelected ? options.gradientEnd : options.fill;
+    ctx.globalAlpha *= (options.markerOpacity ?? 100) / 100;
+    const radius = isSelected ? 5 : options.type === "map" ? 4 : Math.max(2, options.markerSize);
     ctx.beginPath();
-    ctx.arc(x, y, isSelected ? 5 : options.type === "map" ? 4 : 3.2, 0, Math.PI * 2);
-    ctx.fill();
+    const shape = options.markerShape ?? "circle";
+    if (shape === "square") {
+      ctx.rect(x - radius, y - radius, radius * 2, radius * 2);
+    } else if (shape === "diamond") {
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius, y);
+      ctx.lineTo(x, y + radius);
+      ctx.lineTo(x - radius, y);
+      ctx.closePath();
+    } else if (shape === "triangle") {
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius, y + radius);
+      ctx.lineTo(x - radius, y + radius);
+      ctx.closePath();
+    } else if (shape === "cross") {
+      ctx.moveTo(x - radius, y);
+      ctx.lineTo(x + radius, y);
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x, y + radius);
+    } else {
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+    }
+    if (shape === "cross") {
+      ctx.strokeStyle = options.borderColor;
+      ctx.lineWidth = options.markerBorderWidth ?? 1;
+      ctx.stroke();
+    } else {
+      ctx.fill();
+      if ((options.markerBorderWidth ?? 0) > 0) {
+        ctx.strokeStyle = options.borderColor;
+        ctx.lineWidth = options.markerBorderWidth ?? 1;
+        ctx.stroke();
+      }
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -2638,6 +2882,50 @@ export class CanvasVisualRenderer {
     }
     this.ctx.fillStyle = background;
     this.ctx.fillRect(0, 0, this.width, this.height);
+  }
+
+  private drawGenericLegend(model: Model, options: CanvasVisualOptions): void {
+    const labels = new Set<string>();
+    for (let index = 0; index < Math.min(model.rowCount, 40); index++) {
+      labels.add(this.categoryLabel(model, index));
+    }
+    if (labels.size === 0) return;
+    const items = Array.from(labels).filter(Boolean);
+    const ctx = this.ctx;
+    const position = options.legendPosition ?? "right";
+    const fontSize = options.legendFontSize ?? 12;
+    const itemSize = options.legendItemSize ?? 12;
+    const columns = Math.max(1, options.legendColumns ?? 1);
+    ctx.save();
+    ctx.fillStyle = options.legendTextColor ?? "#000000";
+    ctx.font = `${fontSize}px ${options.fontFamily}`;
+    ctx.textBaseline = "middle";
+    ctx.globalAlpha = (options.legendBackgroundOpacity ?? 100) / 100;
+    const rowCount = Math.ceil(items.length / columns);
+    const boxWidth = position === "left" || position === "right"
+      ? Math.min(180, Math.max(90, this.width * 0.22))
+      : this.width;
+    const boxHeight = position === "top" || position === "bottom"
+      ? Math.min(44, rowCount * (fontSize + 8))
+      : rowCount * (fontSize + 8);
+    let x = position === "left" ? 8 : position === "right" ? this.width - boxWidth - 8 : 8;
+    let y = position === "top" ? this.topInset - boxHeight : position === "bottom" ? this.height - boxHeight - 4 : this.topInset;
+    ctx.fillStyle = options.legendBackground ?? "#ffffff";
+    ctx.fillRect(x, y, boxWidth, boxHeight);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = options.legendTextColor ?? "#000000";
+    for (let index = 0; index < items.length; index++) {
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      const itemX = x + 8 + column * (boxWidth / columns);
+      const itemY = y + 10 + row * (fontSize + 8);
+      ctx.fillStyle = options.themeColorForKey(items[index]);
+      ctx.fillRect(itemX, itemY - itemSize / 2, itemSize, itemSize);
+      ctx.fillStyle = options.legendTextColor ?? "#000000";
+      ctx.textAlign = "left";
+      ctx.fillText(this.fitText(items[index], Math.max(20, boxWidth / columns - itemSize - 16)), itemX + itemSize + 6, itemY);
+    }
+    ctx.restore();
   }
 
   private drawTitle(options: CanvasVisualOptions): void {
