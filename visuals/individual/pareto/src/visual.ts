@@ -86,6 +86,12 @@ export class Visual implements powerbi.extensibility.visual.IVisual {
     const progress = animate ? Math.min(1,(performance.now()-this.started)/duration) : 1;
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
     const context=this.context;
+    const categories=this.categories;
+    const values=this.values;
+    const target=this.target;
+    const comparison=this.comparison;
+    const latitude=this.latitude;
+    const longitude=this.longitude;
     const font=String(this.settings.chart.fontFamily?.value.value||"Segoe UI");
     if(this.settings.chart.transparentBackground?.value) context.clearRect(0,0,w,h);
     else { context.fillStyle=this.settings.chart.background.value.value; context.fillRect(0,0,w,h); }

@@ -386,6 +386,108 @@
           "type": {
             "numeric": true
           }
+        },
+        "quadrants": {
+          "displayName": "Quadrantes",
+          "type": {
+            "bool": true
+          }
+        },
+        "bubbleSize": {
+          "displayName": "Tamanho das bolhas",
+          "type": {
+            "numeric": true
+          }
+        },
+        "showTrend": {
+          "displayName": "Mostrar tendencia",
+          "type": {
+            "bool": true
+          }
+        },
+        "showVariance": {
+          "displayName": "Mostrar variacao",
+          "type": {
+            "bool": true
+          }
+        },
+        "reference80": {
+          "displayName": "Referencia de 80%",
+          "type": {
+            "bool": true
+          }
+        },
+        "holeSize": {
+          "displayName": "Tamanho do furo",
+          "type": {
+            "numeric": true
+          }
+        },
+        "explode": {
+          "displayName": "Separacao",
+          "type": {
+            "numeric": true
+          }
+        },
+        "binCount": {
+          "displayName": "Quantidade de intervalos",
+          "type": {
+            "numeric": true
+          }
+        },
+        "relativeFrequency": {
+          "displayName": "Frequencia relativa",
+          "type": {
+            "bool": true
+          }
+        },
+        "minimum": {
+          "displayName": "Minimo",
+          "type": {
+            "numeric": true
+          }
+        },
+        "maximum": {
+          "displayName": "Maximo",
+          "type": {
+            "numeric": true
+          }
+        },
+        "bottomN": {
+          "displayName": "Bottom N",
+          "type": {
+            "bool": true
+          }
+        },
+        "topN": {
+          "displayName": "Top N",
+          "type": {
+            "numeric": true
+          }
+        },
+        "radarFill": {
+          "displayName": "Preenchimento radial",
+          "type": {
+            "bool": true
+          }
+        },
+        "lineWidth": {
+          "displayName": "Espessura da linha",
+          "type": {
+            "numeric": true
+          }
+        },
+        "markers": {
+          "displayName": "Marcadores",
+          "type": {
+            "bool": true
+          }
+        },
+        "curve": {
+          "displayName": "Curva suave",
+          "type": {
+            "bool": true
+          }
         }
       }
     }

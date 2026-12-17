@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 
@@ -272,7 +273,25 @@ def make_svg(kind):
 
 
 def specific_capability_properties(kind):
-    properties = {}
+    properties = {
+        "quadrants": {"displayName": "Quadrantes", "type": {"bool": True}},
+        "bubbleSize": {"displayName": "Tamanho das bolhas", "type": {"numeric": True}},
+        "showTrend": {"displayName": "Mostrar tendencia", "type": {"bool": True}},
+        "showVariance": {"displayName": "Mostrar variacao", "type": {"bool": True}},
+        "reference80": {"displayName": "Referencia de 80%", "type": {"bool": True}},
+        "holeSize": {"displayName": "Tamanho do furo", "type": {"numeric": True}},
+        "explode": {"displayName": "Separacao", "type": {"numeric": True}},
+        "binCount": {"displayName": "Quantidade de intervalos", "type": {"numeric": True}},
+        "relativeFrequency": {"displayName": "Frequencia relativa", "type": {"bool": True}},
+        "minimum": {"displayName": "Minimo", "type": {"numeric": True}},
+        "maximum": {"displayName": "Maximo", "type": {"numeric": True}},
+        "bottomN": {"displayName": "Bottom N", "type": {"bool": True}},
+        "topN": {"displayName": "Top N", "type": {"numeric": True}},
+        "radarFill": {"displayName": "Preenchimento radial", "type": {"bool": True}},
+        "lineWidth": {"displayName": "Espessura da linha", "type": {"numeric": True}},
+        "markers": {"displayName": "Marcadores", "type": {"bool": True}},
+        "curve": {"displayName": "Curva suave", "type": {"bool": True}},
+    }
     if kind in {"line", "area"}:
         properties.update({
             "markers": {"displayName": "Marcadores", "type": {"bool": True}},
@@ -472,6 +491,23 @@ class ChartCard extends formattingSettings.SimpleCard {{
   fontSize = new formattingSettings.NumUpDown({{ name: "fontSize", displayName: "Tamanho da fonte", value: 12, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 8 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 32 }} }} }});
   transparentBackground = new formattingSettings.ToggleSwitch({{ name: "transparentBackground", displayName: "Fundo transparente", value: false }});
   useThemeColors = new formattingSettings.ToggleSwitch({{ name: "useThemeColors", displayName: "Usar cores do tema", value: true }});
+  quadrants = new formattingSettings.ToggleSwitch({{ name: "quadrants", displayName: "Mostrar quadrantes", value: false }});
+  bubbleSize = new formattingSettings.NumUpDown({{ name: "bubbleSize", displayName: "Tamanho das bolhas", value: 5, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 2 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 20 }} }} }});
+  showTrend = new formattingSettings.ToggleSwitch({{ name: "showTrend", displayName: "Mostrar tendencia", value: true }});
+  showVariance = new formattingSettings.ToggleSwitch({{ name: "showVariance", displayName: "Mostrar variacao", value: true }});
+  reference80 = new formattingSettings.ToggleSwitch({{ name: "reference80", displayName: "Linha de referencia de 80%", value: true }});
+  holeSize = new formattingSettings.NumUpDown({{ name: "holeSize", displayName: "Tamanho do furo", value: 58, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 0 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 80 }} }} }});
+  explode = new formattingSettings.NumUpDown({{ name: "explode", displayName: "Separacao das fatias", value: 0, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 0 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 20 }} }} }});
+  binCount = new formattingSettings.NumUpDown({{ name: "binCount", displayName: "Quantidade de intervalos", value: 10, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 1 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 100 }} }} }});
+  relativeFrequency = new formattingSettings.ToggleSwitch({{ name: "relativeFrequency", displayName: "Frequencia relativa", value: false }});
+  minimum = new formattingSettings.NumUpDown({{ name: "minimum", displayName: "Minimo", value: 0, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: -100000000 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 100000000 }} }} }});
+  maximum = new formattingSettings.NumUpDown({{ name: "maximum", displayName: "Maximo", value: 100, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: -100000000 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 100000000 }} }} }});
+  bottomN = new formattingSettings.ToggleSwitch({{ name: "bottomN", displayName: "Bottom N", value: false }});
+  topN = new formattingSettings.NumUpDown({{ name: "topN", displayName: "Top N", value: 10, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 1 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 100 }} }} }});
+  radarFill = new formattingSettings.ToggleSwitch({{ name: "radarFill", displayName: "Preenchimento radial", value: true }});
+  lineWidth = new formattingSettings.NumUpDown({{ name: "lineWidth", displayName: "Espessura da linha", value: 2, options: {{ minValue: {{ type: powerbi.visuals.ValidatorType.Min, value: 1 }}, maxValue: {{ type: powerbi.visuals.ValidatorType.Max, value: 8 }} }} }});
+  markers = new formattingSettings.ToggleSwitch({{ name: "markers", displayName: "Marcadores", value: true }});
+  curve = new formattingSettings.ToggleSwitch({{ name: "curve", displayName: "Curva suave", value: false }});
 {extra}
   slices = [this.showTitle, this.titleText, this.subtitle, this.titleAlignment, this.titleSize, this.titleColor, this.titleBold, this.titleItalic, this.titleUnderline, this.titleBackground, this.titleBackgroundColor, this.subtitleSize, this.showLegend, this.showGrid, this.horizontalGrid, this.verticalGrid, this.showCategoryLabels, this.showValueLabels, this.showMarkers, this.xAxisTitle, this.yAxisTitle, this.axisLabelColor, this.axisLabelSize, this.axisTitleSize, this.dataLabelEnabled, this.dataLabelColor, this.dataLabelPosition, this.dataLabelUnits, this.dataLabelDecimals, this.dataLabelBackground, this.dataLabelBackgroundColor, this.dataLabelSize, this.dataLabelBold, this.dataLabelItalic, this.borderWidth, this.borderColor, this.fontFamily, this.fontSize, this.transparentBackground, this.useThemeColors, this.animate, this.duration{", " + ", ".join(extras) if extras else ""}];
 }}
@@ -697,6 +733,12 @@ export class Visual implements powerbi.extensibility.visual.IVisual {{
     const progress = animate ? Math.min(1,(performance.now()-this.started)/duration) : 1;
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
     const context=this.context;
+    const categories=this.categories;
+    const values=this.values;
+    const target=this.target;
+    const comparison=this.comparison;
+    const latitude=this.latitude;
+    const longitude=this.longitude;
     const font=String(this.settings.chart.fontFamily?.value.value||"Segoe UI");
     if(this.settings.chart.transparentBackground?.value) context.clearRect(0,0,w,h);
     else {{ context.fillStyle=this.settings.chart.background.value.value; context.fillRect(0,0,w,h); }}
@@ -891,7 +933,18 @@ def generate():
             "files": ["./src/visual.ts"],
         }
         (package_dir / "tsconfig.json").write_text(json.dumps(tsconfig, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        (package_dir / "src" / "settings.ts").write_text(settings_kind(kind, label), encoding="utf-8")
+        settings_source = settings_kind(kind, label)
+        seen_settings = set()
+        deduplicated_lines = []
+        for line in settings_source.splitlines():
+            match = re.match(r"  ([A-Za-z][A-Za-z0-9]*) = new formattingSettings", line)
+            if match:
+                name = match.group(1)
+                if name in seen_settings:
+                    continue
+                seen_settings.add(name)
+            deduplicated_lines.append(line)
+        (package_dir / "src" / "settings.ts").write_text("\n".join(deduplicated_lines) + "\n", encoding="utf-8")
         (package_dir / "src" / "visual.ts").write_text(make_visual_source(kind, label), encoding="utf-8")
         (package_dir / "assets" / "icon.svg").write_text(make_svg(kind), encoding="utf-8")
         (package_dir / "style" / "visual.less").write_text(
