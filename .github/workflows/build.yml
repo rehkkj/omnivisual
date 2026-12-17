@@ -124,3 +124,33 @@ jobs:
           path: visuals/individual/${{ matrix.kind }}/dist/*.pbiviz
           if-no-files-found: error
           retention-days: 30
+
+  all-packages:
+    name: Agrupar todos os visuais
+    needs:
+      - legacy
+      - families
+      - individuals
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar todos os artifacts de PBIVIZ
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*-pbiviz"
+          path: OmniVisual-Todos-os-Visuais
+          merge-multiple: true
+      - name: Verificar quantidade de pacotes
+        shell: bash
+        run: |
+          mkdir -p OmniVisual-Todos-os-Visuais
+          find OmniVisual-Todos-os-Visuais -mindepth 1 -maxdepth 1 -type f -name "*.pbiviz" -exec ls -lh {} +
+          count=$(find OmniVisual-Todos-os-Visuais -type f -name "*.pbiviz" | wc -l)
+          echo "Pacotes encontrados: $count"
+          test "$count" -gt 0
+      - name: Upload unico com todos os visuais
+        uses: actions/upload-artifact@v4
+        with:
+          name: OmniVisual-Todos-os-Visuais
+          path: OmniVisual-Todos-os-Visuais
+          if-no-files-found: error
+          retention-days: 30

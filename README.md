@@ -104,6 +104,13 @@ O repositório já inclui GitHub Actions:
 5. Extraia o artefato e importe os `.pbiviz` desejados no Power BI Desktop em
    **Inserir > Mais visuais > Importar um visual de um arquivo**.
 
+## Download único de todos os pacotes
+
+Após o GitHub Actions concluir todos os jobs, baixe o artefato **`OmniVisual-Todos-os-Visuais`**.
+Esse artefato reúne o visual legado, as famílias e os 21 visuais individuais em uma única pasta
+para download. O arquivo original continua disponível em nome próprio apenas como artefato
+intermediário de cada job.
+
 O workflow instala as dependências, executa os testes e empacota o visual legado e cada workspace de visual especializado com `pbiviz package`.
 
 ## Desenvolvimento local (opcional)
